@@ -1,0 +1,164 @@
+@model OCSTS.Models.Exam
+@{
+    ViewData["Title"] = "Sınavı Güncelle";
+    var existingExams = ViewBag.ExistingExams as List<OCSTS.Models.Exam> ?? new List<OCSTS.Models.Exam>();
+    var otherExams = existingExams.Where(e => e.Id != Model.Id).ToList();
+}
+
+<!-- SAYFA ÜST BAŞLIĞI -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 ocsts-page-header">
+    <div>
+        <span class="badge ocsts-badge-soft-primary mb-2">Modül 01 • Sınav Güncelleme</span>
+        <h2 class="fw-bold mb-1">Sınav Bilgilerini Güncelle</h2>
+        <p class="text-muted mb-0">
+            Seçtiğiniz sınavın ders adı, türü, tarihi, hedef/alınan notu ve kapsam bilgisini aşağıdan düzenleyebilirsiniz.
+        </p>
+    </div>
+    <div>
+        <a asp-controller="Exam" asp-action="Index" class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i>Sınav Listesine Dön
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- SOL SÜTUN: HTMLHELPERS İLE SINAV GÜNCELLEME FORMU -->
+    <div class="col-lg-7">
+        <div class="card border-0">
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="ocsts-icon-box bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-pencil-square"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0">Sınav Düzenleme Formu</h5>
+                        <span class="small text-muted">Kayıt #@Model.Id • HtmlHelpers ile güncelleme</span>
+                    </div>
+                </div>
+
+                @using (Html.BeginForm("Edit", "Exam", FormMethod.Post, new { autocomplete = "off" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.Id)
+                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger small py-2" })
+
+                    <div class="row g-3">
+                        <!-- 1. Ders Adı -->
+                        <div class="col-md-8">
+                            @Html.LabelFor(m => m.CourseName, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.CourseName, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Örn: Web Programlama",
+                                required = "required"
+                            })
+                            @Html.ValidationMessageFor(m => m.CourseName, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <!-- 2. Sınav Türü -->
+                        <div class="col-md-4">
+                            @Html.LabelFor(m => m.ExamType, new { @class = "form-label fw-semibold" })
+                            @Html.DropDownListFor(
+                                m => m.ExamType,
+                                ViewBag.ExamTypes as IEnumerable<SelectListItem>,
+                                new { @class = "form-select" }
+                            )
+                        </div>
+
+                        <!-- 3. Sınav Tarihi ve Saati -->
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.ExamDate, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.ExamDate, "{0:yyyy-MM-ddTHH:mm}", new
+                            {
+                                type = "datetime-local",
+                                @class = "form-control",
+                                required = "required"
+                            })
+                        </div>
+
+                        <!-- 4. Hedeflenen Not -->
+                        <div class="col-md-3">
+                            @Html.LabelFor(m => m.TargetScore, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.TargetScore, new
+                            {
+                                type = "number",
+                                min = "0",
+                                max = "100",
+                                @class = "form-control",
+                                required = "required"
+                            })
+                        </div>
+
+                        <!-- 5. Alınan Gerçek Not (İsteğe bağlı) -->
+                        <div class="col-md-3">
+                            @Html.LabelFor(m => m.ActualScore, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.ActualScore, new
+                            {
+                                type = "number",
+                                min = "0",
+                                max = "100",
+                                @class = "form-control",
+                                placeholder = "Boş"
+                            })
+                        </div>
+
+                        <div class="col-12 mt-0">
+                            <div class="form-text small text-muted">
+                                <i class="bi bi-info-circle me-1"></i>Alınan gerçek not alanı isteğe bağlıdır; sınav henüz yapılmadıysa veya açıklanmadıysa boş bırakabilirsiniz.
+                            </div>
+                        </div>
+
+                        <!-- 6. Kısa Açıklama / Kapsam -->
+                        <div class="col-12">
+                            @Html.LabelFor(m => m.Description, new { @class = "form-label fw-semibold" })
+                            @Html.TextAreaFor(m => m.Description, 3, 40, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Örn: MVC Mimarisi, Razor Syntax, ViewComponent ve PartialView konuları dahil"
+                            })
+                        </div>
+
+                        <div class="col-12 pt-2 d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-ocsts-primary px-4 py-2">
+                                <i class="bi bi-check2-circle me-1"></i>Değişiklikleri Kaydet
+                            </button>
+                            <a asp-controller="Exam" asp-action="Index" class="btn btn-outline-secondary rounded-3 px-4 py-2">
+                                Vazgeç
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- SAĞ SÜTUN: DÜZENLENEN KAYDIN ÖNİZLEMESİ VE DİĞER SINAVLAR -->
+    <div class="col-lg-5">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <span class="badge bg-info-subtle text-info-emphasis mb-1">Mevcut Kayıt</span>
+                    <h5 class="fw-bold mb-0">Düzenlenen Sınav</h5>
+                </div>
+
+                @await Html.PartialAsync("_ExamCardPartial", Model)
+
+                @if (otherExams.Count > 0)
+                {
+                    <hr class="my-4" />
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0">Diğer Sınavlarım</h6>
+                        <span class="badge ocsts-badge-soft-primary">@otherExams.Count Kayıt</span>
+                    </div>
+                    <p class="small text-muted mb-3">
+                        Tarih güncellerken çakışma yaşamamanız için diğer sınavlarınız:
+                    </p>
+                    @foreach (var item in otherExams.Take(4))
+                    {
+                        @await Html.PartialAsync("_ExamCardPartial", item)
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

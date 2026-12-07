@@ -1,0 +1,38 @@
+[
+  {
+    "Id": 1,
+    "CourseName": "Web Programlama (Vize 1)",
+    "ExamType": "Vize",
+    "ExamDate": "2026-10-10T10:00:00",
+    "TargetScore": 85,
+    "ActualScore": null,
+    "Description": "S\u0131nav tamamland\u0131, not giri\u015Fi bekleniyor"
+  },
+  {
+    "Id": 2,
+    "CourseName": "Veri Taban\u0131 (Quiz 1)",
+    "ExamType": "Quiz",
+    "ExamDate": "2026-10-05T14:30:00",
+    "TargetScore": 80,
+    "ActualScore": 89,
+    "Description": "SQL Sorgular\u0131 De\u011Ferlendirildi"
+  },
+  {
+    "Id": 3,
+    "CourseName": "Algoritmalar (Final)",
+    "ExamType": "Final",
+    "ExamDate": "2026-10-25T11:00:00",
+    "TargetScore": 85,
+    "ActualScore": null,
+    "Description": "Graf Yap\u0131lar\u0131 ve A\u011Fa\u00E7 Gezinme"
+  },
+  {
+    "Id": 4,
+    "CourseName": "Web Programlama",
+    "ExamType": "Vize",
+    "ExamDate": "2026-11-12T10:00:00",
+    "TargetScore": 90,
+    "ActualScore": null,
+    "Description": "MVC Mimarisi, ViewComponent, PartialView ve HtmlHelpers"
+  }
+]
