@@ -2,7 +2,7 @@
     ViewData["Title"] = "Hakkında";
 }
 
-<!-- ÜST VİZYON BANNER (7 Slaytlık Sunum Hikayesi ile Uyumlu) -->
+<!-- ÜST BANNER  -->
 <section class="ocsts-hero p-4 p-lg-5 mb-4">
     <div class="ocsts-hero-pill mb-3">
         <i class="bi bi-layers-fill text-info"></i>
@@ -14,9 +14,8 @@
     </p>
 </section>
 
-@* ============================================================================
-   [KISIM 2 İSTERİ] - VIEWCOMPONENT ÇAĞRISI (Senaryo 4: Hakkında Sayfası Canlı Özet)
-   ============================================================================ *@
+@*    VIEWCOMPONENT ÇAĞRISI (Hakkında Sayfası Canlı Özet)
+    *@
 @await Component.InvokeAsync("AcademicSummary", new { mode = "compact" })
 
 <!-- SLAYT 02 & 03: PROBLEM, İHTİYAÇ VE PROJENİN AMACI -->
@@ -78,7 +77,7 @@
     </div>
 </div>
 
-<!-- SLAYT 05: TEMEL MODÜLLER -->
+<!-- TEMEL MODÜLLER -->
 <div class="row g-4 mb-4">
     <div class="col-md-6">
         <div class="card border-0 h-100">
@@ -122,7 +121,7 @@
     </div>
 </div>
 
-<!-- KISIM 2 YENİ MİMARİ İSTERLER VE TEKNİK ALTYAPI -->
+<!-- ALTYAPI -->
 <div class="card border-0 mb-2">
     <div class="card-body p-4 p-lg-5">
         <div class="mb-4">

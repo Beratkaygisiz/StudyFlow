@@ -8,7 +8,7 @@ namespace OCSTS.Controllers
     /// <summary>
     /// MODÜL 02 — ÇALIŞMA PLANI KONTROLCÜSÜ (StudyPlanController):
     /// Öğrencinin ders konularını planlama, HtmlHelpers formu ile yeni konu ekleme,
-    /// çalışılan süreyi güncelleme ve otomatik tamamlanma durumunu yönetir.
+    /// mevcut konuları güncelleme, çalışılan süreyi takip etme ve otomatik tamamlanma durumunu yönetir.
     /// </summary>
     public class StudyPlanController : Controller
     {
@@ -147,6 +147,65 @@ namespace OCSTS.Controllers
                 TempData["SuccessMessage"] = $"\"{plan.TopicTitle}\" için çalışılan süre {plan.CompletedHours} saat olarak güncellendi.";
             }
 
+            return RedirectToAction("Index");
+        }
+
+        // 5. View: Edit [GET] (Mevcut Çalışma Konusunu Güncelleme Formunu Açar)
+        [HttpGet]
+        public IActionResult Edit(int id)
+        {
+            var plans = GetStudyPlans();
+            var plan = plans.FirstOrDefault(p => p.Id == id);
+            if (plan == null)
+            {
+                return RedirectToAction("Index");
+            }
+
+            ViewBag.Priorities = GetPriorityItems();
+            ViewBag.ExistingPlans = plans;
+            return View(plan);
+        }
+
+        // 5. Edit [POST] (Güncellenen Çalışma Konusu Bilgilerini Kalıcı Olarak Kaydeder)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(StudyPlan plan)
+        {
+            var plans = GetStudyPlans();
+            var existingPlan = plans.FirstOrDefault(p => p.Id == plan.Id);
+            if (existingPlan == null)
+            {
+                return RedirectToAction("Index");
+            }
+
+            if (string.IsNullOrWhiteSpace(plan.CourseName) || string.IsNullOrWhiteSpace(plan.TopicTitle))
+            {
+                ModelState.AddModelError("", "Lütfen ders adını ve çalışılacak konu başlığını giriniz.");
+                ViewBag.Priorities = GetPriorityItems();
+                ViewBag.ExistingPlans = plans;
+                return View(plan);
+            }
+
+            int plannedHours = Math.Max(1, plan.PlannedHours);
+            int completedHours = Math.Max(0, plan.CompletedHours);
+
+            // Daha önce tamamlanmamış bir konu kullanıcı tarafından "Tamamlandı" işaretlendiyse çalışılan süreyi hedefe eşitle
+            bool newlyMarkedCompleted = !existingPlan.IsCompleted && plan.IsCompleted;
+            if (newlyMarkedCompleted && completedHours < plannedHours)
+            {
+                completedHours = plannedHours;
+            }
+
+            existingPlan.CourseName = plan.CourseName.Trim();
+            existingPlan.TopicTitle = plan.TopicTitle.Trim();
+            existingPlan.Priority = string.IsNullOrWhiteSpace(plan.Priority) ? "Orta" : plan.Priority;
+            existingPlan.PlannedHours = plannedHours;
+            existingPlan.CompletedHours = completedHours;
+            existingPlan.IsCompleted = existingPlan.CompletedHours >= existingPlan.PlannedHours;
+
+            SaveStudyPlans(plans);
+
+            TempData["SuccessMessage"] = $"\"{existingPlan.CourseName} - {existingPlan.TopicTitle}\" çalışma planı başarıyla güncellendi.";
             return RedirectToAction("Index");
         }
     }

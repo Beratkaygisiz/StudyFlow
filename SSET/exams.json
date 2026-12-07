@@ -6,25 +6,25 @@
     "ExamDate": "2026-10-10T10:00:00",
     "TargetScore": 85,
     "ActualScore": null,
-    "Description": "Sınav tamamlandı, not girişi bekleniyor"
+    "Description": "S\u0131nav tamamland\u0131, not giri\u015Fi bekleniyor"
   },
   {
     "Id": 2,
-    "CourseName": "Veri Tabanı (Quiz 1)",
+    "CourseName": "Veri Taban\u0131 (Quiz 1)",
     "ExamType": "Quiz",
     "ExamDate": "2026-10-05T14:30:00",
     "TargetScore": 80,
-    "ActualScore": 88,
-    "Description": "SQL Sorguları Değerlendirildi"
+    "ActualScore": 89,
+    "Description": "SQL Sorgular\u0131 De\u011Ferlendirildi"
   },
   {
     "Id": 3,
     "CourseName": "Algoritmalar (Final)",
     "ExamType": "Final",
     "ExamDate": "2026-10-25T11:00:00",
-    "TargetScore": 90,
+    "TargetScore": 85,
     "ActualScore": null,
-    "Description": "Graf Yapıları ve Ağaç Gezinme"
+    "Description": "Graf Yap\u0131lar\u0131 ve A\u011Fa\u00E7 Gezinme"
   },
   {
     "Id": 4,

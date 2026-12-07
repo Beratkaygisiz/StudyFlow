@@ -8,7 +8,7 @@ namespace OCSTS.Controllers
     /// <summary>
     /// MODÜL 01 — SINAV YÖNETİMİ KONTROLCÜSÜ (ExamController):
     /// Öğrencinin sınavlarını listeleme, HtmlHelpers formu ile yeni sınav ekleme,
-    /// geçmiş sınavlara not girme ve silme işlemlerini yönetir.
+    /// mevcut sınav bilgilerini güncelleme, geçmiş sınavlara not girme ve silme işlemlerini yönetir.
     /// </summary>
     public class ExamController : Controller
     {
@@ -140,6 +140,55 @@ namespace OCSTS.Controllers
                 TempData["SuccessMessage"] = $"\"{exam.CourseName}\" sınavı için alınan not ({exam.ActualScore}) kaydedildi.";
             }
 
+            return RedirectToAction("Index");
+        }
+
+        // 5. View: Edit [GET] (Mevcut Sınavı Güncelleme Formunu Açar)
+        [HttpGet]
+        public IActionResult Edit(int id)
+        {
+            var exams = GetExams();
+            var exam = exams.FirstOrDefault(e => e.Id == id);
+            if (exam == null)
+            {
+                return RedirectToAction("Index");
+            }
+
+            ViewBag.ExamTypes = GetExamTypeItems();
+            ViewBag.ExistingExams = exams.OrderBy(e => e.ExamDate).ToList();
+            return View(exam);
+        }
+
+        // 5. Edit [POST] (Güncellenen Sınav Bilgilerini Kalıcı Olarak Kaydeder)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(Exam exam)
+        {
+            var exams = GetExams();
+            var existingExam = exams.FirstOrDefault(e => e.Id == exam.Id);
+            if (existingExam == null)
+            {
+                return RedirectToAction("Index");
+            }
+
+            if (string.IsNullOrWhiteSpace(exam.CourseName))
+            {
+                ModelState.AddModelError(nameof(Exam.CourseName), "Lütfen ders adını giriniz.");
+                ViewBag.ExamTypes = GetExamTypeItems();
+                ViewBag.ExistingExams = exams.OrderBy(e => e.ExamDate).ToList();
+                return View(exam);
+            }
+
+            existingExam.CourseName = exam.CourseName.Trim();
+            existingExam.ExamType = string.IsNullOrWhiteSpace(exam.ExamType) ? "Vize" : exam.ExamType;
+            existingExam.ExamDate = exam.ExamDate;
+            existingExam.TargetScore = Math.Clamp(exam.TargetScore, 0, 100);
+            existingExam.ActualScore = exam.ActualScore.HasValue ? Math.Clamp(exam.ActualScore.Value, 0, 100) : null;
+            existingExam.Description = string.IsNullOrWhiteSpace(exam.Description) ? null : exam.Description.Trim();
+
+            SaveExams(exams);
+
+            TempData["SuccessMessage"] = $"\"{existingExam.CourseName}\" ({existingExam.ExamType}) sınav bilgileri başarıyla güncellendi.";
             return RedirectToAction("Index");
         }
     }

@@ -1,0 +1,155 @@
+@model OCSTS.Models.StudyPlan
+@{
+    ViewData["Title"] = "Çalışma Konusunu Güncelle";
+    var existingPlans = ViewBag.ExistingPlans as List<OCSTS.Models.StudyPlan> ?? new List<OCSTS.Models.StudyPlan>();
+    var otherPlans = existingPlans.Where(p => p.Id != Model.Id).ToList();
+}
+
+<!-- SAYFA ÜST BAŞLIĞI -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 ocsts-page-header">
+    <div>
+        <span class="badge bg-success-subtle text-success-emphasis mb-2">Modül 02 • Çalışma Planı Güncelleme</span>
+        <h2 class="fw-bold mb-1">Çalışma Konusunu Güncelle</h2>
+        <p class="text-muted mb-0">
+            Seçtiğiniz konunun ders adı, başlığı, önceliği, hedeflenen ve çalışılan süre bilgilerini aşağıdan güncelleyebilirsiniz.
+        </p>
+    </div>
+    <div>
+        <a asp-controller="StudyPlan" asp-action="Index" class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i>Çalışma Planına Dön
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- SOL SÜTUN: HTMLHELPERS İLE ÇALIŞMA KONUSU GÜNCELLEME FORMU -->
+    <div class="col-lg-7">
+        <div class="card border-0">
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="ocsts-icon-box bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-pencil-square"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0">Çalışma Planı Düzenleme Formu</h5>
+                        <span class="small text-muted">Kayıt #@Model.Id • HtmlHelpers ile güncelleme</span>
+                    </div>
+                </div>
+
+                @using (Html.BeginForm("Edit", "StudyPlan", FormMethod.Post, new { autocomplete = "off" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.Id)
+                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger small py-2" })
+
+                    <div class="row g-3">
+                        <!-- 1. Ders Adı -->
+                        <div class="col-md-7">
+                            @Html.LabelFor(m => m.CourseName, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.CourseName, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Örn: Web Programlama",
+                                required = "required"
+                            })
+                        </div>
+
+                        <!-- 2. Öncelik Düzeyi -->
+                        <div class="col-md-5">
+                            @Html.LabelFor(m => m.Priority, new { @class = "form-label fw-semibold" })
+                            @Html.DropDownListFor(
+                                m => m.Priority,
+                                ViewBag.Priorities as IEnumerable<SelectListItem>,
+                                new { @class = "form-select" }
+                            )
+                        </div>
+
+                        <!-- 3. Çalışılacak Konu Başlığı -->
+                        <div class="col-12">
+                            @Html.LabelFor(m => m.TopicTitle, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.TopicTitle, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Örn: MVC ViewComponent, PartialView ve HtmlHelpers",
+                                required = "required"
+                            })
+                        </div>
+
+                        <!-- 4. Hedeflenen Süre -->
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.PlannedHours, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.PlannedHours, new
+                            {
+                                type = "number",
+                                min = "1",
+                                max = "200",
+                                @class = "form-control",
+                                required = "required"
+                            })
+                        </div>
+
+                        <!-- 5. Çalışılan Süre -->
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.CompletedHours, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.CompletedHours, new
+                            {
+                                type = "number",
+                                min = "0",
+                                max = "500",
+                                @class = "form-control",
+                                required = "required"
+                            })
+                        </div>
+
+                        <!-- 6. Tamamlandı Kutucuğu -->
+                        <div class="col-12">
+                            <div class="form-check p-3 rounded-3" style="background-color: var(--ocsts-surface-alt); border: 1px solid var(--ocsts-border);">
+                                @Html.CheckBoxFor(m => m.IsCompleted, new { @class = "form-check-input ms-0 me-2" })
+                                @Html.LabelFor(m => m.IsCompleted, "Konuyu tamamlandı olarak işaretle", new { @class = "form-check-label small fw-medium" })
+                                <div class="small text-muted mt-1">
+                                    Not: Çalışılan süre hedeflenen süreye eşit veya fazla olduğunda durum otomatik <strong>Tamamlandı</strong> olur.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 pt-2 d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-success rounded-3 fw-semibold px-4 py-2">
+                                <i class="bi bi-check2-circle me-1"></i>Değişiklikleri Kaydet
+                            </button>
+                            <a asp-controller="StudyPlan" asp-action="Index" class="btn btn-outline-secondary rounded-3 px-4 py-2">
+                                Vazgeç
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- SAĞ SÜTUN: DÜZENLENEN KONUNUN ÖNİZLEMESİ VE DİĞER KONULAR -->
+    <div class="col-lg-5">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <span class="badge bg-success-subtle text-success-emphasis mb-1">Mevcut Kayıt</span>
+                    <h5 class="fw-bold mb-0">Düzenlenen Çalışma Konusu</h5>
+                </div>
+
+                @await Html.PartialAsync("_StudyPlanCardPartial", Model)
+
+                @if (otherPlans.Count > 0)
+                {
+                    <hr class="my-4" />
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0">Diğer Çalışma Konularım</h6>
+                        <span class="badge ocsts-badge-soft-primary">@otherPlans.Count Konu</span>
+                    </div>
+                    @foreach (var item in otherPlans.Take(4))
+                    {
+                        @await Html.PartialAsync("_StudyPlanCardPartial", item)
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
