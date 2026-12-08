@@ -1,15 +1,15 @@
 # OCSTS — Öğrenci Çalışma ve Sınav Takip Sistemi
 > **Tek bir yerden planla, takip et, düzenle.**  
-> Üniversite öğrencilerinin dağınık ders, sınav tarihi, hedef puan ve çalışma süresi bilgilerini tek bir merkezde yönetmesini sağlayan **ASP.NET Core MVC (.NET 10.0)** web uygulaması.
+> Üniversite öğrencilerinin dağınık ders, sınav tarihi, hedef puan ve çalışma süresi bilgilerini tek bir merkezde yönetmesini sağlayan **ASP.NET Core MVC (.NET 10.0) + MSSQL + Entity Framework Core** web uygulaması.
 
 ---
 
 ## 📌 Proje Genel Bilgileri
 - **Proje Adı:** OCSTS (Öğrenci Çalışma ve Sınav Takip Sistemi)
-- **Mimari:** ASP.NET Core MVC (Model • View • Controller + ViewComponent + PartialView + HtmlHelpers)
+- **Mimari:** ASP.NET Core MVC (Model • View • Controller + ViewComponent + PartialView + HtmlHelpers + EF Core)
 - **Platform:** .NET 10.0 (`net10.0`)
 - **Tasarım:** Bootstrap 5.3 + Bootstrap Icons + Plus Jakarta Sans + Değişken Tabanlı Modern CSS (`site.css`, Açık & Koyu Mod)
-- **Veri Saklama Yöntemi:** Dosya Tabanlı JSON Kalıcılığı (`exams.json`, `studyplans.json`)
+- **Veri Saklama Yöntemi:** Microsoft SQL Server (`(localdb)\OCSTS` -> `OCSTS` veritabanı) + Entity Framework Core 10 (`OcstsDbContext`)
 - **Proje Konumu:** `C:\Users\ARDA\source\repos\SSET`
 - **Solution Dosyası:** `OCSTS.slnx` / `SSET.slnx`
 
@@ -26,37 +26,33 @@
 ### 2. Temel Modüller ve Dinamik Özellikler
 1. **Modül 01 — Sınav Yönetimi (`ExamController`):**
    - Sınav tarihi geçmişse (`exam.ExamDate < DateTime.Now`) ve henüz not girilmemişse tabloda **"Sınav Notu Gir"** butonu belirir.
-   - Açılan pencereden girilen gerçek not `ExamController.UpdateScore` ile `exams.json` dosyasına kaydedilir ve hedef not ile karşılaştırılır.
+   - Açılan pencereden girilen gerçek not `ExamController.UpdateScore` ile MSSQL `Exams` tablosuna kaydedilir ve hedef not ile karşılaştırılır.
 2. **Modül 02 — Çalışma Planı (`StudyPlanController`):**
    - Her konu için hedeflenen saat (`PlannedHours`) ve çalışılan saat (`CompletedHours`) tutulur.
    - `plan.IsCompleted = plan.CompletedHours >= plan.PlannedHours;` kontrolü ile çalışılan süre hedefe ulaştığında durum otomatik olarak **"Tamamlandı"** rozetine dönüşür.
-3. **Kalıcı JSON Veri Saklama:**
-   - Uygulama kapatılıp yeniden açılsa dahi eklenen sınavlar, girilen notlar ve çalışma saatleri `exams.json` ve `studyplans.json` dosyalarında kalıcı olarak korunur.
+3. **Kalıcı Veri Saklama:**
+   - Başlangıçta geçici JSON dosyalarında tutulan tüm kayıtlar, **Kısım 3** ile birlikte **MSSQL (`OCSTS`) veritabanına** taşınmıştır. Uygulama kapatılıp yeniden açılsa dahi tüm kayıtlar SQL Server üzerinde kalıcı olarak korunur.
 
 ### 3. Kısım 1 Kavram Haritası
 
 | Kavram | Ne İşe Yarar? | Bu Projede Nerede Kullanıldı? |
 | :--- | :--- | :--- |
-| **Model** | Uygulamanın veri yapılarını temsil eden C# sınıflarıdır. | `Models/Exam.cs`, `Models/StudyPlan.cs`, `Models/DashboardViewModel.cs`, `Models/AcademicSummaryViewModel.cs` |
-| **Controller** | HTTP isteklerini karşılayan, iş mantığını çalıştıran ve View döndüren sınıflardır. | `HomeController.cs`, `ExamController.cs`, `StudyPlanController.cs` |
-| **View** | Razor motoru ile üretilen `.cshtml` kullanıcı arayüzleridir. | `Home/Index`, `Home/About`, `Exam/Index`, `Exam/Create`, `StudyPlan/Index`, `StudyPlan/Create` |
-| **Strongly Typed View** | View tepesinde `@model` tanımlanarak tip güvenli veri kullanılmasıdır. | Tüm listeleme, form ve bileşen görünümlerinde |
+| **Model / Entity** | Uygulamanın veri yapılarını ve veritabanı tablolarını temsil eden C# sınıflarıdır. | `Models/Exam.cs`, `Models/StudyPlan.cs`, `Models/DashboardViewModel.cs`, `Models/AcademicSummaryViewModel.cs` |
+| **Controller** | HTTP isteklerini karşılayan, veritabanı işlemlerini yöneten ve View döndüren sınıflardır. | `HomeController.cs`, `ExamController.cs`, `StudyPlanController.cs` |
+| **View** | Razor motoru ile üretilen `.cshtml` kullanıcı arayüzleridir. | `Home/Index`, `Home/About`, `Exam/Index`, `Exam/Create`, `Exam/Edit`, `StudyPlan/Index`, `StudyPlan/Create`, `StudyPlan/Edit` |
+| **Strongly Typed View** | View tepesinde `@model` tanımlanarak tip güvenli veri kullanılmasıdır. | Tüm listeleme, ekleme, güncelleme ve bileşen görünümlerinde |
 | **Razor (`@foreach`, `@if`)** | C# döngü ve koşullarının HTML içinde dinamik çıktı üretmesidir. | Tablo satırları, kalan gün hesabı, ilerleme yüzdesi ve durum rozetlerinde |
 | **Layout & Koyu Mod** | Ortak menü/altbilgi şablonu ve tema tercihinin (`localStorage`) saklanmasıdır. | `Views/Shared/_Layout.cshtml` ve `wwwroot/css/site.css` |
 
 ---
 
-# 🚀 KISIM 2 — Yeni Eklenen İsterler, Mimari Yapılar ve Modern Arayüz
-
-Kısım 2 kapsamında projeye **ViewComponent**, **PartialView**, **HtmlHelpers ile Form Üretimi**, **Sayfalar Arası Doğrudan Veri Erişimi** ve **Modernize Edilmiş Kullanıcı Arayüzü** eklenmiştir.
-
----
+# 🚀 KISIM 2 — ViewComponent, PartialView, HtmlHelpers ve Modern Arayüz
 
 ### 1. ViewComponent Mimarisi (`AcademicSummaryViewComponent`)
 
 - **Nedir ve Neden Kullanıldı?**  
-  `ViewComponent`, `PartialView`'dan farklı olarak kendi bağımsız C# sınıfına ve `Invoke()` iş mantığına sahip mini bir MVC bileşenidir. Ana sayfanın veya alt sayfaların Controller'larına ekstra hesaplama yükü bindirmeden doğrudan `exams.json` ve `studyplans.json` verilerini okur; yaklaşan sınav sayısını, not ortalamasını, toplam çalışma saatini ve genel tamamlanma yüzdesini hesaplar.
-- **Kod Dosyaları (Kod İçinde Açıklamalı):**
+  `ViewComponent`, `PartialView`'dan farklı olarak kendi bağımsız C# sınıfına ve `InvokeAsync()` iş mantığına sahip mini bir MVC bileşenidir. Ana sayfanın veya alt sayfaların Controller'larına ekstra hesaplama yükü bindirmeden doğrudan `OcstsDbContext` üzerinden MSSQL `Exams` ve `StudyPlans` tablolarını sorgular; yaklaşan sınav sayısını, not ortalamasını, toplam çalışma saatini ve genel tamamlanma yüzdesini hesaplar.
+- **Kod Dosyaları:**
   - C# Sınıfı: `SSET/ViewComponents/AcademicSummaryViewComponent.cs`
   - Görünüm Dosyası: `SSET/Views/Shared/Components/AcademicSummary/Default.cshtml`
   - ViewModel: `SSET/Models/AcademicSummaryViewModel.cs`
@@ -73,57 +69,128 @@ Kısım 2 kapsamında projeye **ViewComponent**, **PartialView**, **HtmlHelpers 
 
 ### 2. PartialView Mimarisi (`_ExamCardPartial`, `_StudyPlanCardPartial`, `_AlertMessagePartial`)
 
-- **Nedir ve Neden Kullanıldı?**  
-  `PartialView`, kendi C# Controller mantığı olmayan ancak üst sayfadan kendisine gönderilen modeli (`@model`) alıp tekrar kullanılabilir HTML kartlarına dönüştüren parça görünümdür. Kod tekrarını (DRY prensibi) ortadan kaldırır.
-- **Tanımlanan PartialView Dosyaları ve Farklı Sayfalardaki Senaryoları:**
-
 | PartialView Dosyası | Aldığı Model | Gösterildiği Farklı Sayfalar ve Senaryolar |
 | :--- | :--- | :--- |
-| **`Views/Shared/_ExamCardPartial.cshtml`** | `@model OCSTS.Models.Exam` | 1. **`Home/Index.cshtml`:** Ana sayfadaki *"Sınav Takvimi ve Hedefler"* vitrininde.<br>2. **`Exam/Create.cshtml`:** Yeni sınav eklerken sağ paneldeki *"Mevcut Sınav Takvimim"* listesinde (öğrencinin tarih çakışmalarını görmesi için). |
-| **`Views/Shared/_StudyPlanCardPartial.cshtml`** | `@model OCSTS.Models.StudyPlan` | 1. **`Home/Index.cshtml`:** Ana sayfadaki *"Çalışma Planı ve İlerleme"* vitrininde.<br>2. **`StudyPlan/Create.cshtml`:** Yeni konu eklerken sağ paneldeki *"Mevcut Çalışma Konularım"* önizlemesinde (aynı konuyu tekrar eklememek için). |
-| **`Views/Shared/_AlertMessagePartial.cshtml`** | `TempData["SuccessMessage"]` | **`Home/Index.cshtml`**, **`Exam/Index.cshtml`** ve **`StudyPlan/Index.cshtml`** sayfalarında form kaydı sonrası kullanıcıya başarı bildirimi göstermek için. |
-
-- **Kod İçinde Çağrılma Örneği:**
-  ```razor
-  @foreach (var exam in Model.UpcomingAndRecentExams.Take(4))
-  {
-      @await Html.PartialAsync("_ExamCardPartial", exam)
-  }
-  ```
+| **`Views/Shared/_ExamCardPartial.cshtml`** | `@model OCSTS.Models.Exam` | 1. **`Home/Index.cshtml`:** Ana sayfadaki *"Sınav Takvimi ve Hedefler"* vitrininde.<br>2. **`Exam/Create.cshtml` & `Exam/Edit.cshtml`:** Sağ paneldeki mevcut sınav önizleme listesinde. |
+| **`Views/Shared/_StudyPlanCardPartial.cshtml`** | `@model OCSTS.Models.StudyPlan` | 1. **`Home/Index.cshtml`:** Ana sayfadaki *"Çalışma Planı ve İlerleme"* vitrininde.<br>2. **`StudyPlan/Create.cshtml` & `StudyPlan/Edit.cshtml`:** Sağ paneldeki mevcut çalışma konuları önizlemesinde. |
+| **`Views/Shared/_AlertMessagePartial.cshtml`** | `TempData["SuccessMessage"]` | **`Home/Index.cshtml`**, **`Exam/Index.cshtml`** ve **`StudyPlan/Index.cshtml`** sayfalarında ekleme, güncelleme ve silme bildirimleri için. |
 
 ---
 
 ### 3. HtmlHelpers ile Form Oluşturma ve Sayfalar Arası Doğrudan Veri Erişimi
 
-- **HtmlHelpers Zorunluluğunun Uygulanışı:**  
-  Kısım 2 isteri doğrultusunda veri girişi yapılan **tüm formlar** (`Exam/Create.cshtml`, `StudyPlan/Create.cshtml`, `Exam/Index.cshtml` not giriş modalı ve `StudyPlan/Index.cshtml` süre güncelleme formu) Tag Helper yerine **`HtmlHelpers`** metotlarıyla oluşturulmuştur:
-
-| Kullanılan HtmlHelper Metodu | Ürettiği HTML Elemanı | Kullanıldığı Dosyalar |
-| :--- | :--- | :--- |
-| `@using (Html.BeginForm(...))` | `<form action="..." method="post">` | `Exam/Create`, `StudyPlan/Create`, `Exam/Index`, `StudyPlan/Index` |
-| `@Html.AntiForgeryToken()` | Güvenlik doğrulama gizli alanı (CSRF koruması) | Tüm POST formlarında |
-| `@Html.LabelFor(m => m.Alan)` | Modeldeki `[Display(Name="...")]` özniteliğine bağlı `<label>` | `Exam/Create.cshtml`, `StudyPlan/Create.cshtml` |
-| `@Html.TextBoxFor(m => m.Alan, ...)` | Metin, sayı (`number`) ve tarih (`datetime-local`) `<input>` alanı | `Exam/Create.cshtml`, `StudyPlan/Create.cshtml` |
-| `@Html.DropDownListFor(m => m.Alan, ...)` | Sınav Türü (`ExamType`) ve Öncelik (`Priority`) için `<select>` | `Exam/Create.cshtml`, `StudyPlan/Create.cshtml` |
-| `@Html.TextAreaFor(m => m.Description, ...)` | Sınav kapsam notu için çok satırlı `<textarea>` | `Exam/Create.cshtml` |
-| `@Html.CheckBoxFor(m => m.IsCompleted, ...)` | Konu tamamlandı işareti için `<input type="checkbox">` | `StudyPlan/Create.cshtml` |
-| `@Html.Hidden(...)` & `@Html.TextBox(...)` | Satır içi süre güncelleme ve modal sınav notu giriş alanları | `Exam/Index.cshtml`, `StudyPlan/Index.cshtml` |
-
-- **Bir Sayfadan Girilen Verinin Başka Sayfalarda Doğrudan Görülmesi (Veri Akışı):**
-  1. Kullanıcı **`/Exam/Create`** sayfasında `HtmlHelpers` form elemanlarıyla yeni bir sınav (Örn: *Web Programlama, Vize, Hedef: 90*) girip **Kaydet** butonuna basar.
-  2. `ExamController.Create [HttpPost]` veriyi alır ve kalıcı veri kaynağına kaydeder.
-  3. Kullanıcı otomatik olarak **`/Exam/Index`** sayfasına yönlendirilir; üstte `_AlertMessagePartial` bildirimini, üst şeritte güncellenen `AcademicSummary` ViewComponent istatistiklerini ve tabloda yeni eklediği sınavı **doğrudan görür**.
-  4. Kullanıcı **`/Home/Index`** (Ana Sayfa) veya **`/Home/About`** sayfalarına geçtiğinde de eklediği sınav ve çalışma konularını **doğrudan görür**.
+Tüm veri giriş ve güncelleme formları (`Exam/Create`, `Exam/Edit`, `StudyPlan/Create`, `StudyPlan/Edit`, `Exam/Index` not giriş modalı ve `StudyPlan/Index` süre güncelleme formu) **`HtmlHelpers`** metotlarıyla (`Html.BeginForm`, `Html.AntiForgeryToken`, `Html.HiddenFor`, `Html.LabelFor`, `Html.TextBoxFor`, `Html.DropDownListFor`, `Html.TextAreaFor`, `Html.CheckBoxFor`) oluşturulmuştur.
 
 ---
 
-### 4. Modernize Edilmiş Web Arayüzü ve Hakkında (`Home/About`) Güncellemeleri
-- **Modern Tasarım Dili (`wwwroot/css/site.css` & `_Layout.cshtml`):**
-  - `Plus Jakarta Sans` modern yazı tipi, cam efektli (`backdrop-filter: blur`) yapışkan üst menü, aktif sayfa vurgusu ve hızlı ekleme butonları (`+ Sınav Ekle`, `+ Konu Ekle`) eklendi.
-  - CSS değişkenleri (`--ocsts-bg`, `--ocsts-surface`, `--ocsts-primary` vb.) ile **Açık Mod** ve **Koyu Mod** arasında yüksek kontrastlı, göz yormayan geçiş sağlandı.
-  - Çalışma planı tablosuna ve kartlarına yüzdelik **görsel ilerleme çubukları (progress bar)**, sınav türlerine ve öncelik düzeylerine göre yumuşak renkli rozetler (soft badges) eklendi.
-- **Hakkında Sayfası (`Views/Home/About.cshtml`):**
-  - Proje sunumuyla birebir uyumlu *Problem & İhtiyaç*, *Hedef Kullanıcı Senaryosu*, *Temel Modüller* ve *Kısım 2 Teknik Altyapı (ViewComponent, PartialView, HtmlHelpers, Modern UI)* kartları ile canlı `AcademicSummary` ViewComponent bileşeni eklendi.
+# 🗄️ KISIM 3 — MSSQL Veritabanı (`OCSTS`), Entity Framework Core ve Güncelleme (Edit)
+
+### 1. MSSQL Sunucu ve Bağlantı Bilgileri
+
+Proje için **SQL Server Express LocalDB (SQL Server 2025)** üzerinde **`OCSTS`** adında özel bir sunucu örneği, **`OCSTS`** veritabanı ve SQL giriş hesabı oluşturulmuştur:
+
+| Ayar | Değer |
+| :--- | :--- |
+| **Sunucu Adı (Server Name)** | `(localdb)\OCSTS` |
+| **Kimlik Doğrulama (Authentication)** | SQL Server Authentication *(Windows Authentication da desteklenir)* |
+| **Kullanıcı Adı (Login)** | `OCSTS` |
+| **Şifre (Password)** | `Ruhi1234` |
+| **Veritabanı Adı (Database)** | `OCSTS` |
+| **Tablolar** | `dbo.Exams`, `dbo.StudyPlans` |
+
+- **Bağlantı Cümlesi (`SSET/appsettings.json`):**
+  ```json
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\OCSTS;Database=OCSTS;User Id=OCSTS;Password=Ruhi1234;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+  }
+  ```
+
+### 2. Veritabanı Tablo Şemaları
+
+#### `dbo.Exams` (Sınavlar Tablosu)
+| Sütun Adı | Veri Tipi | Zorunlu? | Varsayılan / Açıklama |
+| :--- | :--- | :---: | :--- |
+| `Id` | `INT IDENTITY(1,1)` | PK | Otomatik artar (elle verilmez) |
+| `CourseName` | `NVARCHAR(150)` | Evet | Ders adı (Örn: `N'Web Programlama'`) |
+| `ExamType` | `NVARCHAR(50)` | Evet | Varsayılan `N'Vize'` (`Vize`, `Final`, `Quiz`, `Proje / Ödev`) |
+| `ExamDate` | `DATETIME2` | Evet | Sınav tarihi ve saati (`'YYYY-AA-GG SS:DD:00'`) |
+| `TargetScore` | `INT` | Evet | Varsayılan `85` (0 - 100 arası hedef not) |
+| `ActualScore` | `INT` | Hayır (`NULL`) | Sınav yapıldıysa alınan gerçek not, yapılmadıysa `NULL` |
+| `Description` | `NVARCHAR(500)` | Hayır (`NULL`) | Kısa kapsam notu / açıklama |
+
+#### `dbo.StudyPlans` (Çalışma Planı Tablosu)
+| Sütun Adı | Veri Tipi | Zorunlu? | Varsayılan / Açıklama |
+| :--- | :--- | :---: | :--- |
+| `Id` | `INT IDENTITY(1,1)` | PK | Otomatik artar (elle verilmez) |
+| `CourseName` | `NVARCHAR(150)` | Evet | Ders adı |
+| `TopicTitle` | `NVARCHAR(200)` | Evet | Çalışılacak konu başlığı |
+| `Priority` | `NVARCHAR(50)` | Evet | Varsayılan `N'Orta'` (`Yüksek`, `Orta`, `Düşük`) |
+| `PlannedHours` | `INT` | Evet | Varsayılan `3` (hedeflenen çalışma süresi - saat) |
+| `CompletedHours` | `INT` | Evet | Varsayılan `0` (çalışılan süre - saat) |
+| `IsCompleted` | `BIT` | Evet | Varsayılan `0` (`0`: Devam ediyor, `1`: Tamamlandı) |
+
+### 3. SSMS (SQL Server Management Studio) Üzerinden Elle Veri Ekleme Rehberi
+
+1. **SSMS** programını açın ve aşağıdaki bilgilerle bağlanın:
+   - **Server name:** `(localdb)\OCSTS`
+   - **Authentication:** `SQL Server Authentication`
+   - **Login:** `OCSTS`
+   - **Password:** `Ruhi1234`
+   - **Trust server certificate:** İşaretli (**✓**) olsun.
+2. Üst menüden **New Query** butonuna tıklayın ve aşağıdaki hazır SQL kodlarını çalıştırın. Eklediğiniz kayıtlar web sayfasını yenilediğiniz anda (`F5`) doğrudan arayüzde görünür.
+
+#### A) Sınav Takip Listesine (`dbo.Exams`) Elle Yeni Sınav Ekleme:
+```sql
+USE [OCSTS];
+GO
+
+INSERT INTO dbo.Exams (CourseName, ExamType, ExamDate, TargetScore, ActualScore, Description)
+VALUES (
+    N'Yazılım Mühendisliği',          -- Ders Adı (Türkçe karakterler için başına N koyun)
+    N'Final',                          -- Sınav Türü: N'Vize', N'Final', N'Quiz', N'Proje / Ödev'
+    '2026-12-25 10:30:00',             -- Sınav Tarihi ve Saati (YYYY-AA-GG SS:DD:00)
+    90,                                -- Hedeflenen Not (0-100)
+    NULL,                              -- Alınan Gerçek Not (Henüz girilmediyse NULL, girildiyse örn: 88)
+    N'UML Diyagramları ve Test Süreçleri' -- Açıklama / Kapsam (Opsiyonel, NULL olabilir)
+);
+GO
+```
+
+#### B) Çalışma Planına (`dbo.StudyPlans`) Elle Yeni Konu Ekleme:
+```sql
+USE [OCSTS];
+GO
+
+INSERT INTO dbo.StudyPlans (CourseName, TopicTitle, Priority, PlannedHours, CompletedHours, IsCompleted)
+VALUES (
+    N'Veri Tabanı',                    -- Ders Adı
+    N'Entity Framework Core ve MSSQL', -- Çalışılacak Konu Başlığı
+    N'Yüksek',                         -- Öncelik: N'Yüksek', N'Orta', N'Düşük'
+    5,                                 -- Hedeflenen Süre (Saat)
+    2,                                 -- Şu Ana Kadar Çalışılan Süre (Saat)
+    0                                  -- Tamamlandı mı? (0 = Devam Ediyor, 1 = Tamamlandı)
+);
+GO
+```
+
+#### C) Eklenen Kayıtları Kontrol Etme / Güncelleme / Silme:
+```sql
+USE [OCSTS];
+SELECT * FROM dbo.Exams;
+SELECT * FROM dbo.StudyPlans;
+
+-- Örnek Güncelleme:
+UPDATE dbo.Exams SET ActualScore = 92 WHERE Id = 1;
+
+-- Örnek Silme:
+DELETE FROM dbo.StudyPlans WHERE Id = 6;
+```
+
+> **Not:** Tüm tablo kurulum ve örnek sorgu kodları ayrıca proje içerisindeki `SSET/Database/OCSTS_Database.sql` dosyasında da saklanmaktadır.
+
+### 4. Tablolara Eklenen Güncelleme (Edit) Özelliği
+- **Sınav Yönetimi (`Exam/Index` -> `Exam/Edit/{id}`):** Her sınav satırının sağ tarafındaki **Güncelle** butonuyla ders adı, sınav türü, tarih, hedef/gerçek not ve kapsam bilgisi güncellenebilir.
+- **Çalışma Planı (`StudyPlan/Index` -> `StudyPlan/Edit/{id}`):** Her konu satırının sağ tarafındaki **Güncelle** butonuyla ders adı, konu başlığı, öncelik, hedeflenen/çalışılan süre ve tamamlanma durumu güncellenebilir.
 
 ---
 
@@ -133,50 +200,56 @@ Kısım 2 kapsamında projeye **ViewComponent**, **PartialView**, **HtmlHelpers 
 C:\Users\ARDA\source\repos\SSET\
 │
 ├── OCSTS.slnx / SSET.slnx                           --> Visual Studio Çözüm Dosyaları
-├── README.md                                        --> Proje Dokümantasyonu (Kısım 1 + Kısım 2)
+├── README.md                                        --> Proje Dokümantasyonu (Kısım 1 + 2 + 3 / MSSQL)
 │
 └── SSET\
-    ├── OCSTS.csproj                                 --> ASP.NET Core MVC (.NET 10.0) Proje Dosyası
+    ├── OCSTS.csproj                                 --> ASP.NET Core MVC (.NET 10.0) + EF Core SqlServer
+    ├── appsettings.json                             --> MSSQL Bağlantı Cümlesi ((localdb)\OCSTS)
     ├── README.md                                    --> Proje İçi Dokümantasyon Kopyası
-    ├── exams.json                                   --> [KALICI VERİ] Sınav kayıtları ve notlar
-    ├── studyplans.json                              --> [KALICI VERİ] Çalışma konuları ve süreler
     │
-    ├── Controllers\                                 --> KONTROLCÜLER (İŞ MANTIĞI)
+    ├── Data\                                        --> [MSSQL / EF CORE KATMANI]
+    │   ├── OcstsDbContext.cs                        --> DbContext, Exams & StudyPlans tablo eşlemeleri
+    │   └── DbInitializer.cs                         --> Otomatik tablo oluşturma ve başlangıç veri aktarımı
+    │
+    ├── Database\                                    --> [SQL KURULUM VE ELLE VERİ EKLEME SCRIPTI]
+    │   └── OCSTS_Database.sql                       --> Veritabanı, tablo ve örnek INSERT sorguları
+    │
+    ├── Controllers\                                 --> KONTROLCÜLER (EF Core ile CRUD)
     │   ├── HomeController.cs                        --> Ana Sayfa (DashboardViewModel) ve Hakkında
-    │   ├── ExamController.cs                        --> Sınav Listeleme, Create (POST/GET), Delete, UpdateScore
-    │   └── StudyPlanController.cs                   --> Konu Listeleme, Create (POST/GET), Delete, UpdateHours
+    │   ├── ExamController.cs                        --> Index, Create, Edit, Delete, UpdateScore
+    │   └── StudyPlanController.cs                   --> Index, Create, Edit, Delete, UpdateHours
     │
-    ├── Models\                                      --> VERİ MODELLERİ & VIEWMODEL'LER
-    │   ├── Exam.cs                                  --> Sınav Modeli ([Display] nitelikleri + ExamType)
-    │   ├── StudyPlan.cs                             --> Çalışma Planı Modeli ([Display] nitelikleri + Priority)
-    │   ├── DashboardViewModel.cs                    --> [KISIM 2] Ana Sayfa çapraz veri görünümü modeli
-    │   ├── AcademicSummaryViewModel.cs              --> [KISIM 2] ViewComponent istatistik modeli
+    ├── Models\                                      --> ENTITY & VIEWMODEL SINIFLARI
+    │   ├── Exam.cs                                  --> dbo.Exams Entity sınıfı
+    │   ├── StudyPlan.cs                             --> dbo.StudyPlans Entity sınıfı
+    │   ├── DashboardViewModel.cs                    --> Ana Sayfa çapraz veri görünümü modeli
+    │   ├── AcademicSummaryViewModel.cs              --> ViewComponent istatistik modeli
     │   └── ErrorViewModel.cs                        --> Hata Modeli
     │
-    ├── ViewComponents\                              --> [KISIM 2] BAĞIMSIZ C# GÖRÜNÜM BİLEŞENLERİ
-    │   └── AcademicSummaryViewComponent.cs          --> Akademik Özet ViewComponent (full/exams/study/compact)
+    ├── ViewComponents\                              --> BAĞIMSIZ C# GÖRÜNÜM BİLEŞENLERİ
+    │   └── AcademicSummaryViewComponent.cs          --> MSSQL'den canlı istatistik üreten ViewComponent
     │
     ├── Views\                                       --> KULLANICI ARAYÜZLERİ (RAZOR .cshtml)
     │   ├── Home\
     │   │   ├── Index.cshtml                         --> Hero, ViewComponent(full) ve PartialView vitrinleri
-    │   │   └── About.cshtml                         --> Sunum Vizyonu, Kısım 2 Mimarisi ve ViewComponent(compact)
+    │   │   └── About.cshtml                         --> Sunum Vizyonu, Mimari ve ViewComponent(compact)
     │   ├── Exam\
-    │   │   ├── Index.cshtml                         --> ViewComponent(exams), Tablo, HtmlHelpers Not Modalı
-    │   │   └── Create.cshtml                        --> [KISIM 2] HtmlHelpers Sınav Formu + _ExamCardPartial
+    │   │   ├── Index.cshtml                         --> Sınav Tablosu (Güncelle, Sil, Not Gir)
+    │   │   ├── Create.cshtml                        --> HtmlHelpers Yeni Sınav Formu + _ExamCardPartial
+    │   │   └── Edit.cshtml                          --> HtmlHelpers Sınav Güncelleme Formu
     │   ├── StudyPlan\
-    │   │   ├── Index.cshtml                         --> ViewComponent(study), Tablo, HtmlHelpers Süre Formu
-    │   │   └── Create.cshtml                        --> [KISIM 2] HtmlHelpers Konu Formu + _StudyPlanCardPartial
+    │   │   ├── Index.cshtml                         --> Çalışma Tablosu (Süre Güncelle, Güncelle, Sil)
+    │   │   ├── Create.cshtml                        --> HtmlHelpers Yeni Konu Formu + _StudyPlanCardPartial
+    │   │   └── Edit.cshtml                          --> HtmlHelpers Konu Güncelleme Formu
     │   └── Shared\
     │       ├── _Layout.cshtml                       --> Modern Navbar, Hızlı Ekleme Linkleri, Koyu Mod, Footer
-    │       ├── _ExamCardPartial.cshtml              --> [KISIM 2] Tekrar Kullanılabilir Sınav Kartı PartialView
-    │       ├── _StudyPlanCardPartial.cshtml         --> [KISIM 2] Tekrar Kullanılabilir Çalışma Kartı PartialView
-    │       ├── _AlertMessagePartial.cshtml          --> [KISIM 2] İşlem Geri Bildirim PartialView
-    │       └── Components\
-    │           └── AcademicSummary\
-    │               └── Default.cshtml               --> [KISIM 2] AcademicSummaryViewComponent Görünümü
+    │       ├── _ExamCardPartial.cshtml              --> Sınav Kartı PartialView
+    │       ├── _StudyPlanCardPartial.cshtml         --> Çalışma Kartı PartialView
+    │       ├── _AlertMessagePartial.cshtml          --> İşlem Geri Bildirim PartialView
+    │       └── Components\AcademicSummary\Default.cshtml
     │
     ├── wwwroot\css\site.css                         --> Modern Değişken Tabanlı Açık/Koyu Mod Tasarımı
-    └── Program.cs                                   --> Uygulama Giriş Noktası ve Varsayılan MVC Rotası
+    └── Program.cs                                   --> DbContext kaydı, DbInitializer ve MVC rotası
 ```
 
 ---
@@ -184,7 +257,8 @@ C:\Users\ARDA\source\repos\SSET\
 ## 🛠️ Projeyi Çalıştırma Adımları
 
 1. **Visual Studio ile:**  
-   `C:\Users\ARDA\source\repos\SSET\OCSTS.slnx` dosyasını açın ve **F5** / **Ctrl + F5** tuşuna basın.
+   `C:\Users\ARDA\source\repos\SSET\OCSTS.slnx` dosyasını açın ve **F5** / **Ctrl + F5** tuşuna basın.  
+   *(Uygulama otomatik olarak `(localdb)\OCSTS` sunucusundaki `OCSTS` veritabanına bağlanır.)*
 2. **Terminal ile:**  
    ```powershell
    cd C:\Users\ARDA\source\repos\SSET\SSET

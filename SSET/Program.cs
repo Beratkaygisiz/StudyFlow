@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using OCSTS.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ==========================================================================
@@ -6,10 +9,25 @@ var builder = WebApplication.CreateBuilder(args);
 // ASP.NET Core MVC yapısını ve Razor View motorunu projeye dahil ediyoruz.
 builder.Services.AddControllersWithViews();
 
+// Entity Framework Core - MSSQL Server ((localdb)\OCSTS -> OCSTS veritabanı) bağlantısı
+builder.Services.AddDbContext<OcstsDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 var app = builder.Build();
 
 // ==========================================================================
-// 2. HTTP İSTEK BORU HATTI (HTTP REQUEST PIPELINE / MIDDLEWARE)
+// 2. VERİTABANI OLUŞTURMA VE BAŞLANGIÇ VERİLERİNİN AKTARILMASI
+// ==========================================================================
+// Uygulama ayağa kalkarken OCSTS veritabanı ve tabloları (Exams, StudyPlans) kontrol edilir.
+// Tablolar boşsa mevcut JSON kayıtları tek seferlik MSSQL veritabanına aktarılır.
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<OcstsDbContext>();
+    DbInitializer.Initialize(dbContext, app.Environment.ContentRootPath);
+}
+
+// ==========================================================================
+// 3. HTTP İSTEK BORU HATTI (HTTP REQUEST PIPELINE / MIDDLEWARE)
 // ==========================================================================
 if (!app.Environment.IsDevelopment())
 {
@@ -28,7 +46,7 @@ app.UseAuthorization();
 app.MapStaticAssets();
 
 // ==========================================================================
-// 3. VARSAYILAN ROTA TANIMI (DEFAULT ROUTING)
+// 4. VARSAYILAN ROTA TANIMI (DEFAULT ROUTING)
 // ==========================================================================
 // Tarayıcıdan adres çubuğuna sadece alan adı girildiğinde (örn: localhost:5000),
 // varsayılan olarak HomeController içindeki Index metodunun çalışmasını sağlar.

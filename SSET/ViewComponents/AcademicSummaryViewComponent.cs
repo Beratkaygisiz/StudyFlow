@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using OCSTS.Controllers;
+using Microsoft.EntityFrameworkCore;
+using OCSTS.Data;
 using OCSTS.Models;
 
 namespace OCSTS.ViewComponents
@@ -9,10 +10,10 @@ namespace OCSTS.ViewComponents
     /// [KISIM 2 İSTERİ] - VIEWCOMPONENT TANIMI (AcademicSummaryViewComponent)
     /// ============================================================================
     /// ViewComponent Nedir ve Neden Kullanılır?
-    /// - PartialView'dan farklı olarak kendi bağımsız C# iş mantığına (Invoke metodu) sahiptir.
-    /// - Ana sayfanın Controller'ına (HomeController, ExamController vb.) ekstra kod yüklemeden,
-    ///   hem Sınav verilerini (exams.json) hem de Çalışma Planı verilerini (studyplans.json)
-    ///   okuyup istatistiksel özet hesaplar ve kendi görünümünü (Default.cshtml) üretir.
+    /// - PartialView'dan farklı olarak kendi bağımsız C# iş mantığına (InvokeAsync metodu) sahiptir.
+    /// - Ana sayfanın Controller'ına ekstra kod yüklemeden, Entity Framework Core (OcstsDbContext)
+    ///   aracılığıyla MSSQL (OCSTS) veritabanındaki Exams ve StudyPlans tablolarından
+    ///   canlı istatistiksel özet hesaplar ve kendi görünümünü (Default.cshtml) üretir.
     ///
     /// Hangi Sayfalarda Gösterilmektedir? (Farklı Sayfalarda Uygun Senaryo):
     /// 1. Home/Index.cshtml      -> mode = "full"    (Tüm akademik özet kartları ve genel ilerleme)
@@ -23,11 +24,18 @@ namespace OCSTS.ViewComponents
     /// </summary>
     public class AcademicSummaryViewComponent : ViewComponent
     {
-        public IViewComponentResult Invoke(string mode = "full")
+        private readonly OcstsDbContext _context;
+
+        public AcademicSummaryViewComponent(OcstsDbContext context)
         {
-            // 1. Kalıcı JSON dosyalarından güncel sınav ve çalışma planı listelerini al
-            var exams = ExamController.GetExams();
-            var plans = StudyPlanController.GetStudyPlans();
+            _context = context;
+        }
+
+        public async Task<IViewComponentResult> InvokeAsync(string mode = "full")
+        {
+            // 1. MSSQL (OCSTS) veritabanından güncel sınav ve çalışma planı kayıtlarını al
+            var exams = await _context.Exams.AsNoTracking().ToListAsync();
+            var plans = await _context.StudyPlans.AsNoTracking().ToListAsync();
             var now = DateTime.Now;
 
             // 2. Sınav istatistiklerini hesapla
@@ -62,7 +70,7 @@ namespace OCSTS.ViewComponents
                 NextUpcomingExam = upcomingExams.FirstOrDefault(),
 
                 TotalTopics = plans.Count,
-                CompletedTopics = plans.Count(p => p.IsCompleted),
+                CompletedTopics = plans.Count(p => p.IsCompleted || (p.PlannedHours > 0 && p.CompletedHours >= p.PlannedHours)),
                 TotalPlannedHours = totalPlannedHours,
                 TotalCompletedHours = totalCompletedHours,
                 CompletionPercentage = completionPercentage

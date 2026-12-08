@@ -6,7 +6,7 @@
 <section class="ocsts-hero p-4 p-lg-5 mb-4">
     <div class="ocsts-hero-pill mb-3">
         <i class="bi bi-layers-fill text-info"></i>
-        <span>Proje Vizyonu & Teknik Mimari • Kısım 1 + Kısım 2</span>
+        <span>Proje Vizyonu & Teknik Mimari • ASP.NET Core MVC + MSSQL</span>
     </div>
     <h1 class="fw-extrabold mb-2">@ViewBag.ProjectName</h1>
     <p class="lead mb-0" style="color: rgba(255,255,255,0.86); max-width: 780px;">
@@ -93,8 +93,8 @@
                 </div>
                 <ul class="small text-muted mb-0 ps-3">
                     <li class="mb-1">Ders adı, sınav türü (Vize/Final/Quiz/Proje), sınav tarihi ve hedef not kaydı</li>
-                    <li class="mb-1">Yaklaşan sınavlar için kalan gün sayacı</li>
-                    <li class="mb-1">Tarihi geçen sınavlar için <strong>"Sınav Notu Gir"</strong> penceresi ve hedef karşılaştırması</li>
+                    <li class="mb-1">Tablo üzerinden sınav bilgilerini düzenleme (<strong>Güncelle</strong>) ve silme</li>
+                    <li class="mb-1">Yaklaşan sınavlar için kalan gün sayacı ve tarihi geçen sınavlar için <strong>"Sınav Notu Gir"</strong> penceresi</li>
                 </ul>
             </div>
         </div>
@@ -113,7 +113,7 @@
                 </div>
                 <ul class="small text-muted mb-0 ps-3">
                     <li class="mb-1">Ders adı, konu başlığı, öncelik düzeyi ve hedeflenen çalışma süresi kaydı</li>
-                    <li class="mb-1">Tablo üzerinden doğrudan çalışılan saat güncelleme</li>
+                    <li class="mb-1">Tablo üzerinden doğrudan çalışılan saat güncelleme ve konu bilgilerini düzenleme (<strong>Güncelle</strong>)</li>
                     <li class="mb-1">Hedef süreye ulaşıldığında otomatik <strong>"Tamamlandı"</strong> durum geçişi ve ilerleme çubuğu</li>
                 </ul>
             </div>
@@ -125,10 +125,10 @@
 <div class="card border-0 mb-2">
     <div class="card-body p-4 p-lg-5">
         <div class="mb-4">
-            <span class="badge ocsts-badge-soft-primary mb-2">Kısım 2 • Yeni Eklenen Mimari Yapılar</span>
-            <h4 class="fw-bold mb-1">Teknik Altyapı ve Kısım 2 Güncellemeleri</h4>
+            <span class="badge ocsts-badge-soft-primary mb-2">Teknik Mimari • EF Core, MSSQL & Bileşenler</span>
+            <h4 class="fw-bold mb-1">Teknik Altyapı ve Veritabanı Mimarisi</h4>
             <p class="text-muted small mb-0">
-                Temel MVC iskeletinin (3 Controller, 6 Ana View, Razor döngüleri ve JSON kalıcılığı) üzerine Kısım 2 isterleri doğrultusunda eklenen bileşenler:
+                ASP.NET Core MVC iskeleti (3 Controller, tam CRUD ekranları ve Razor görünümleri) üzerinde çalışan modern bileşenler ve MSSQL veritabanı katmanı:
             </p>
         </div>
 
@@ -173,6 +173,28 @@
                     </h6>
                     <p class="small text-muted mb-0">
                         CSS değişkenleri (Custom Properties), Plus Jakarta Sans tipografisi, cam efektli (glassmorphism) üst menü, görsel ilerleme çubukları ve tam uyumlu <strong>Açık / Koyu Mod</strong> desteği ile kullanıcı deneyimi daha anlaşılır ve modern hale getirilmiştir.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="ocsts-item-card p-3 rounded-3 h-100">
+                    <h6 class="fw-bold text-success mb-2">
+                        <i class="bi bi-database-fill-check me-1"></i>5. MSSQL Veritabanı & Entity Framework Core
+                    </h6>
+                    <p class="small text-muted mb-0">
+                        Tüm sınav (<code>dbo.Exams</code>) ve çalışma planı (<code>dbo.StudyPlans</code>) kayıtları <code>(localdb)\OCSTS</code> sunucusundaki <strong>OCSTS</strong> veritabanında tutulur. <code>OcstsDbContext</code> üzerinden tüm ekleme, listeleme, güncelleme ve silme işlemleri doğrudan SQL Server üzerinde gerçekleşir.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="ocsts-item-card p-3 rounded-3 h-100">
+                    <h6 class="fw-bold text-success mb-2">
+                        <i class="bi bi-pencil-square me-1"></i>6. Tam CRUD Güncelleme (Edit) Desteği
+                    </h6>
+                    <p class="small text-muted mb-0">
+                        Hem Sınav Takip Listesi hem de Ders Çalışma Planı tablolarındaki her kayıt, <code>HtmlHelpers</code> ile oluşturulmuş <code>Edit</code> sayfaları üzerinden güncellenebilir; değişiklikler anında veritabanına ve diğer sayfalara yansır.
                     </p>
                 </div>
             </div>

@@ -13,9 +13,10 @@
    ============================================================================ *@
 
 @{
+    bool isCompleted = Model.IsCompleted || (Model.PlannedHours > 0 && Model.CompletedHours >= Model.PlannedHours);
     int percent = Model.PlannedHours > 0
         ? Math.Min(100, (int)Math.Round((double)Model.CompletedHours / Model.PlannedHours * 100))
-        : (Model.IsCompleted ? 100 : 0);
+        : (isCompleted ? 100 : 0);
 
     string priorityClass = Model.Priority switch
     {
@@ -38,7 +39,7 @@
         </div>
 
         <div class="flex-shrink-0">
-            @if (Model.IsCompleted)
+            @if (isCompleted)
             {
                 <span class="badge bg-success-subtle text-success-emphasis">
                     <i class="bi bi-check-circle-fill me-1"></i>Tamamlandı
@@ -54,6 +55,6 @@
     </div>
 
     <div class="progress ocsts-progress-sm" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
-        <div class="progress-bar @(Model.IsCompleted ? "bg-success" : "bg-primary")" style="width: @percent%"></div>
+        <div class="progress-bar @(isCompleted ? "bg-success" : "bg-primary")" style="width: @percent%"></div>
     </div>
 </div>
