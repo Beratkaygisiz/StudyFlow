@@ -6,21 +6,9 @@ using OCSTS.Models;
 namespace OCSTS.ViewComponents
 {
     /// <summary>
-    /// ============================================================================
     /// [KISIM 2 İSTERİ] - VIEWCOMPONENT TANIMI (AcademicSummaryViewComponent)
-    /// ============================================================================
-    /// ViewComponent Nedir ve Neden Kullanılır?
-    /// - PartialView'dan farklı olarak kendi bağımsız C# iş mantığına (InvokeAsync metodu) sahiptir.
-    /// - Ana sayfanın Controller'ına ekstra kod yüklemeden, Entity Framework Core (OcstsDbContext)
-    ///   aracılığıyla MSSQL (OCSTS) veritabanındaki Exams ve StudyPlans tablolarından
-    ///   canlı istatistiksel özet hesaplar ve kendi görünümünü (Default.cshtml) üretir.
-    ///
-    /// Hangi Sayfalarda Gösterilmektedir? (Farklı Sayfalarda Uygun Senaryo):
-    /// 1. Home/Index.cshtml      -> mode = "full"    (Tüm akademik özet kartları ve genel ilerleme)
-    /// 2. Exam/Index.cshtml      -> mode = "exams"   (Sadece sınav odaklı KPI özet şeridi)
-    /// 3. StudyPlan/Index.cshtml -> mode = "study"   (Sadece çalışma planı ve saat ilerleme özeti)
-    /// 4. Home/About.cshtml      -> mode = "compact" (Hakkında sayfasında canlı sistem durum özeti)
-    /// ============================================================================
+    /// PostgreSQL (ocsts_db) üzerindeki normalize exams, courses ve study_plans tablolarından
+    /// canlı akademik istatistik özetini hesaplar ve 4 farklı sayfada (full/exams/study/compact) gösterir.
     /// </summary>
     public class AcademicSummaryViewComponent : ViewComponent
     {
@@ -33,12 +21,18 @@ namespace OCSTS.ViewComponents
 
         public async Task<IViewComponentResult> InvokeAsync(string mode = "full")
         {
-            // 1. MSSQL (OCSTS) veritabanından güncel sınav ve çalışma planı kayıtlarını al
-            var exams = await _context.Exams.AsNoTracking().ToListAsync();
-            var plans = await _context.StudyPlans.AsNoTracking().ToListAsync();
+            var exams = await _context.Exams
+                .Include(e => e.Course)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var plans = await _context.StudyPlans
+                .Include(p => p.Course)
+                .AsNoTracking()
+                .ToListAsync();
+
             var now = DateTime.Now;
 
-            // 2. Sınav istatistiklerini hesapla
             var upcomingExams = exams
                 .Where(e => e.ExamDate >= now)
                 .OrderBy(e => e.ExamDate)
@@ -51,14 +45,12 @@ namespace OCSTS.ViewComponents
             var pendingScoreExams = exams
                 .Count(e => e.ExamDate < now && !e.ActualScore.HasValue);
 
-            // 3. Çalışma planı ilerleme yüzdesini hesapla
             int totalPlannedHours = plans.Sum(p => p.PlannedHours);
             int totalCompletedHours = plans.Sum(p => p.CompletedHours);
             int completionPercentage = totalPlannedHours > 0
                 ? Math.Min(100, (int)Math.Round((double)totalCompletedHours / totalPlannedHours * 100))
                 : 0;
 
-            // 4. Hesaplanan verileri ViewModel içerisine doldur
             var summaryModel = new AcademicSummaryViewModel
             {
                 Mode = mode,
@@ -76,7 +68,6 @@ namespace OCSTS.ViewComponents
                 CompletionPercentage = completionPercentage
             };
 
-            // Views/Shared/Components/AcademicSummary/Default.cshtml dosyasını render eder
             return View(summaryModel);
         }
     }

@@ -8,9 +8,8 @@ namespace OCSTS.Controllers
 {
     /// <summary>
     /// MODÜL 02 — ÇALIŞMA PLANI KONTROLCÜSÜ (StudyPlanController):
-    /// MSSQL (OCSTS) veritabanındaki StudyPlans tablosu üzerinde ders konularını listeleme,
-    /// HtmlHelpers formu ile yeni konu ekleme, mevcut konuları güncelleme, çalışılan süreyi
-    /// takip etme ve silme (CRUD) işlemlerini Entity Framework Core ile yönetir.
+    /// PostgreSQL (ocsts_db) üzerindeki study_plans, study_sessions, courses ve students
+    /// tablolarını yönetir. Yeni oturum ekleme işlemini sp_log_study_session Stored Procedure'ü ile yapar.
     /// </summary>
     public class StudyPlanController : Controller
     {
@@ -21,7 +20,6 @@ namespace OCSTS.Controllers
             _context = context;
         }
 
-        // Html.DropDownListFor için öncelik seçeneklerini hazırlar
         private static List<SelectListItem> GetPriorityItems()
         {
             return new List<SelectListItem>
@@ -32,30 +30,64 @@ namespace OCSTS.Controllers
             };
         }
 
-        // 1. View: Index (Çalışma Konularının Listelendiği Sayfa)
+        private async Task PopulateFormDropdownsAsync()
+        {
+            ViewBag.Priorities = GetPriorityItems();
+
+            ViewBag.Courses = await _context.Courses
+                .AsNoTracking()
+                .OrderBy(c => c.CourseCode)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = $"{c.CourseCode} — {c.CourseName}"
+                })
+                .ToListAsync();
+
+            ViewBag.Students = await _context.Students
+                .AsNoTracking()
+                .OrderBy(s => s.FullName)
+                .Select(s => new SelectListItem
+                {
+                    Value = s.Id.ToString(),
+                    Text = $"{s.FullName} ({s.Department})"
+                })
+                .ToListAsync();
+
+            ViewBag.ExistingPlans = await _context.StudyPlans
+                .Include(p => p.Course)
+                .AsNoTracking()
+                .OrderByDescending(p => p.Id)
+                .ToListAsync();
+        }
+
+        // 1. View: Index
         [HttpGet]
         public async Task<IActionResult> Index()
         {
             var plans = await _context.StudyPlans
+                .Include(p => p.Course)
+                .Include(p => p.Student)
+                .Include(p => p.StudySessions)
                 .AsNoTracking()
                 .OrderBy(p => p.Id)
                 .ToListAsync();
             return View(plans);
         }
 
-        // 2. View: Create [GET] (HtmlHelpers ile Yeni Konu Ekleme Formunu Açar)
+        // 2. View: Create [GET]
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            ViewBag.Priorities = GetPriorityItems();
-            // Sağ panelde _StudyPlanCardPartial ile mevcut çalışma konularını önizlemek için gönderilir
-            ViewBag.ExistingPlans = await _context.StudyPlans
-                .AsNoTracking()
-                .OrderByDescending(p => p.Id)
-                .ToListAsync();
+            await PopulateFormDropdownsAsync();
+
+            var firstCourseId = await _context.Courses.OrderBy(c => c.Id).Select(c => c.Id).FirstOrDefaultAsync();
+            var firstStudentId = await _context.Students.OrderBy(s => s.Id).Select(s => s.Id).FirstOrDefaultAsync();
 
             var defaultModel = new StudyPlan
             {
+                CourseId = firstCourseId,
+                StudentId = firstStudentId,
                 Priority = "Orta",
                 PlannedHours = 3,
                 CompletedHours = 0,
@@ -65,30 +97,24 @@ namespace OCSTS.Controllers
             return View(defaultModel);
         }
 
-        // 2. Create [POST] (Formdan HtmlHelpers ile Gönderilen Konuyu MSSQL StudyPlans Tablosuna Kaydeder)
+        // 2. Create [POST]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(StudyPlan plan)
         {
-            if (string.IsNullOrWhiteSpace(plan.CourseName) || string.IsNullOrWhiteSpace(plan.TopicTitle))
+            if (plan.CourseId <= 0 || plan.StudentId <= 0 || string.IsNullOrWhiteSpace(plan.TopicTitle))
             {
-                ModelState.AddModelError("", "Lütfen ders adını ve çalışılacak konu başlığını giriniz.");
-                ViewBag.Priorities = GetPriorityItems();
-                ViewBag.ExistingPlans = await _context.StudyPlans
-                    .AsNoTracking()
-                    .OrderByDescending(p => p.Id)
-                    .ToListAsync();
+                ModelState.AddModelError("", "Lütfen ders, öğrenci ve çalışılacak konu başlığını giriniz.");
+                await PopulateFormDropdownsAsync();
                 return View(plan);
             }
 
-            plan.Id = 0; // IDENTITY(1,1) tarafından otomatik atanır
-            plan.CourseName = plan.CourseName.Trim();
+            plan.Id = 0;
             plan.TopicTitle = plan.TopicTitle.Trim();
             plan.Priority = string.IsNullOrWhiteSpace(plan.Priority) ? "Orta" : plan.Priority;
             plan.PlannedHours = Math.Max(1, plan.PlannedHours);
             plan.CompletedHours = Math.Max(0, plan.CompletedHours);
 
-            // Eğer kullanıcı "Tamamlandı" kutusunu işaretlediyse veya çalışılan süre hedefe ulaştıysa tamamlandı yap
             if (plan.IsCompleted && plan.CompletedHours < plan.PlannedHours)
             {
                 plan.CompletedHours = plan.PlannedHours;
@@ -98,12 +124,16 @@ namespace OCSTS.Controllers
             _context.StudyPlans.Add(plan);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"\"{plan.CourseName} - {plan.TopicTitle}\" konusu MSSQL veritabanına başarıyla eklendi.";
+            var courseName = await _context.Courses
+                .Where(c => c.Id == plan.CourseId)
+                .Select(c => c.CourseName)
+                .FirstOrDefaultAsync() ?? "Ders";
 
+            TempData["SuccessMessage"] = $"\"{courseName} - {plan.TopicTitle}\" konusu PostgreSQL veritabanına başarıyla eklendi.";
             return RedirectToAction("Index");
         }
 
-        // 3. Çalışma Konusu Silme İşlemi
+        // 3. Delete
         [HttpGet]
         public async Task<IActionResult> Delete(int id)
         {
@@ -112,13 +142,13 @@ namespace OCSTS.Controllers
             {
                 _context.StudyPlans.Remove(planToDelete);
                 await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = $"\"{planToDelete.TopicTitle}\" konusu veritabanından silindi.";
+                TempData["SuccessMessage"] = $"\"{planToDelete.TopicTitle}\" konusu (ve bağlı oturumları) veritabanından silindi.";
             }
 
             return RedirectToAction("Index");
         }
 
-        // 4. Çalışılan Süreyi Güncelleme İşlemi (Hedefe ulaşılırsa otomatik Tamamlandı olur)
+        // 4. Çalışılan Süreyi Doğrudan Güncelleme
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateHours(int id, int completedHours)
@@ -136,25 +166,48 @@ namespace OCSTS.Controllers
             return RedirectToAction("Index");
         }
 
-        // 5. View: Edit [GET] (Mevcut Çalışma Konusunu Güncelleme Formunu Açar)
+        // 5. Çalışma Oturumu Ekleme (PostgreSQL Stored Procedure: sp_log_study_session)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LogSession(int studyPlanId, int durationHours, string? notes)
+        {
+            int clampedDuration = Math.Clamp(durationHours, 1, 24);
+            string cleanNotes = string.IsNullOrWhiteSpace(notes) ? "" : notes.Trim();
+            string actor = "ocsts_app";
+
+            // PostgreSQL Stored Procedure çağrılır:
+            // study_sessions tablosuna ekler, study_plans.completed_hours ve is_completed alanlarını günceller, audit_logs yazar
+            await _context.Database.ExecuteSqlInterpolatedAsync(
+                $"CALL sp_log_study_session({studyPlanId}, {clampedDuration}, {cleanNotes}, {actor})");
+
+            var topicTitle = await _context.StudyPlans
+                .Where(p => p.Id == studyPlanId)
+                .Select(p => p.TopicTitle)
+                .FirstOrDefaultAsync() ?? "Konu";
+
+            TempData["SuccessMessage"] = $"\"{topicTitle}\" için +{clampedDuration} saatlik çalışma oturumu sp_log_study_session saklı yordamı ile kaydedildi.";
+            return RedirectToAction("Index");
+        }
+
+        // 6. View: Edit [GET]
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var plan = await _context.StudyPlans.FindAsync(id);
+            var plan = await _context.StudyPlans
+                .Include(p => p.Course)
+                .Include(p => p.Student)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
             if (plan == null)
             {
                 return RedirectToAction("Index");
             }
 
-            ViewBag.Priorities = GetPriorityItems();
-            ViewBag.ExistingPlans = await _context.StudyPlans
-                .AsNoTracking()
-                .OrderByDescending(p => p.Id)
-                .ToListAsync();
+            await PopulateFormDropdownsAsync();
             return View(plan);
         }
 
-        // 5. Edit [POST] (Güncellenen Çalışma Konusu Bilgilerini MSSQL Veritabanına Kaydeder)
+        // 6. Edit [POST]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(StudyPlan plan)
@@ -165,28 +218,24 @@ namespace OCSTS.Controllers
                 return RedirectToAction("Index");
             }
 
-            if (string.IsNullOrWhiteSpace(plan.CourseName) || string.IsNullOrWhiteSpace(plan.TopicTitle))
+            if (plan.CourseId <= 0 || plan.StudentId <= 0 || string.IsNullOrWhiteSpace(plan.TopicTitle))
             {
-                ModelState.AddModelError("", "Lütfen ders adını ve çalışılacak konu başlığını giriniz.");
-                ViewBag.Priorities = GetPriorityItems();
-                ViewBag.ExistingPlans = await _context.StudyPlans
-                    .AsNoTracking()
-                    .OrderByDescending(p => p.Id)
-                    .ToListAsync();
+                ModelState.AddModelError("", "Lütfen ders, öğrenci ve çalışılacak konu başlığını giriniz.");
+                await PopulateFormDropdownsAsync();
                 return View(plan);
             }
 
             int plannedHours = Math.Max(1, plan.PlannedHours);
             int completedHours = Math.Max(0, plan.CompletedHours);
 
-            // Daha önce tamamlanmamış bir konu kullanıcı tarafından "Tamamlandı" işaretlendiyse çalışılan süreyi hedefe eşitle
             bool newlyMarkedCompleted = !existingPlan.IsCompleted && plan.IsCompleted;
             if (newlyMarkedCompleted && completedHours < plannedHours)
             {
                 completedHours = plannedHours;
             }
 
-            existingPlan.CourseName = plan.CourseName.Trim();
+            existingPlan.StudentId = plan.StudentId;
+            existingPlan.CourseId = plan.CourseId;
             existingPlan.TopicTitle = plan.TopicTitle.Trim();
             existingPlan.Priority = string.IsNullOrWhiteSpace(plan.Priority) ? "Orta" : plan.Priority;
             existingPlan.PlannedHours = plannedHours;
@@ -195,7 +244,12 @@ namespace OCSTS.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"\"{existingPlan.CourseName} - {existingPlan.TopicTitle}\" çalışma planı başarıyla güncellendi.";
+            var courseName = await _context.Courses
+                .Where(c => c.Id == existingPlan.CourseId)
+                .Select(c => c.CourseName)
+                .FirstOrDefaultAsync() ?? "Ders";
+
+            TempData["SuccessMessage"] = $"\"{courseName} - {existingPlan.TopicTitle}\" çalışma planı başarıyla güncellendi.";
             return RedirectToAction("Index");
         }
     }

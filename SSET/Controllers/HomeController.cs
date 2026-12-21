@@ -8,8 +8,8 @@ namespace OCSTS.Controllers
     /// <summary>
     /// ANA KONTROLCÜ (HomeController):
     /// Karşılama ekranı (Index) ve Proje Hakkında (About) sayfalarını yönetir.
-    /// Sınav ve çalışma planı verilerini Entity Framework Core (OcstsDbContext) üzerinden
-    /// doğrudan MSSQL (OCSTS) veritabanından okuyarak DashboardViewModel ile Ana Sayfaya taşır.
+    /// 3NF normalize PostgreSQL tablolarından (exams, study_plans, courses, students)
+    /// ilişkili verileri okuyarak DashboardViewModel ile Ana Sayfaya taşır.
     /// </summary>
     public class HomeController : Controller
     {
@@ -20,28 +20,31 @@ namespace OCSTS.Controllers
             _context = context;
         }
 
-        // 1. View: Index (Karşılama Ekranı ve Genel Akademik Gösterge Paneli)
         [HttpGet]
         public async Task<IActionResult> Index()
         {
             var now = DateTime.Now;
 
             var exams = await _context.Exams
+                .Include(e => e.Course)
+                .Include(e => e.Student)
                 .AsNoTracking()
                 .ToListAsync();
 
             var plans = await _context.StudyPlans
+                .Include(p => p.Course)
+                .Include(p => p.Student)
                 .AsNoTracking()
                 .ToListAsync();
 
             var dashboardModel = new DashboardViewModel
             {
                 UpcomingAndRecentExams = exams
-                    .OrderBy(e => e.ExamDate < now) // Önce yaklaşan sınavlar, sonra geçmiş sınavlar
+                    .OrderBy(e => e.ExamDate < now)
                     .ThenBy(e => e.ExamDate)
                     .ToList(),
                 StudyPlans = plans
-                    .OrderBy(p => p.IsCompleted || (p.PlannedHours > 0 && p.CompletedHours >= p.PlannedHours)) // Önce devam eden konular
+                    .OrderBy(p => p.IsCompleted || (p.PlannedHours > 0 && p.CompletedHours >= p.PlannedHours))
                     .ThenByDescending(p => p.Id)
                     .ToList()
             };
@@ -49,7 +52,6 @@ namespace OCSTS.Controllers
             return View(dashboardModel);
         }
 
-        // 2. View: About (Proje Vizyonu, Modüller ve MSSQL + EF Core Teknik Mimarisi)
         [HttpGet]
         public IActionResult About()
         {
@@ -58,7 +60,6 @@ namespace OCSTS.Controllers
             return View();
         }
 
-        // Hata Sayfası
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

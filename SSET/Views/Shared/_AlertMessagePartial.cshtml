@@ -1,9 +1,7 @@
 @* ============================================================================
    [KISIM 2 İSTERİ] - PARTIALVIEW TANIMI (_AlertMessagePartial.cshtml)
-   ----------------------------------------------------------------------------
-   Bir sayfada (Örn: /Exam/Create veya /StudyPlan/Create) HtmlHelpers ile girilen
-   form verisi kaydedildikten sonra, yönlendirilen diğer sayfada (/Exam/Index,
-   /StudyPlan/Index veya /Home/Index) kullanıcıya işlem geri bildirimi gösterir.
+   Başarı (TempData["SuccessMessage"]) ve kısıt/hata (TempData["ErrorMessage"])
+   geri bildirimlerini tüm sayfalarda tutarlı şekilde gösterir.
    ============================================================================ *@
 
 @if (TempData["SuccessMessage"] is string message && !string.IsNullOrWhiteSpace(message))
@@ -15,6 +13,20 @@
         <div class="flex-grow-1">
             <div class="fw-semibold">İşlem Başarıyla Kaydedildi</div>
             <div class="small">@message</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage && !string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm d-flex align-items-center gap-3 mb-4" role="alert">
+        <div class="fs-4 text-danger d-flex align-items-center">
+            <i class="bi bi-shield-exclamation"></i>
+        </div>
+        <div class="flex-grow-1">
+            <div class="fw-semibold">Veri Bütünlüğü / İşlem Uyarısı</div>
+            <div class="small">@errorMessage</div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>

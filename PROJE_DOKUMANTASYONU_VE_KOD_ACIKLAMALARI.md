@@ -1,18 +1,11 @@
-# OCSTS — Öğrenci Çalışma ve Sınav Takip Sistemi
+# OCSTS — Öğrenci Çalışma ve Sınav Takip Sistemi (PostgreSQL 19 + ASP.NET Core MVC)
 
-> Bu dokümanın en güncel Kısım 1 + Kısım 2 + Kısım 3 (MSSQL & Entity Framework Core) tam sürümü [`README.md`](./README.md) ve [`SSET/README.md`](./SSET/README.md) dosyalarında yer almaktadır.
+> Tüm 100 puanlık RDBMS (PostgreSQL) rubrik dokümantasyonu, ER diyagramı, SQL örnekleri ve bağlantı bilgileri [`README.md`](./README.md) ve [`SSET/README.md`](./SSET/README.md) dosyalarında yer almaktadır.
 
----
-
-## Güncel Mimari Özeti
-
-1. **MSSQL Veritabanı & Entity Framework Core (`Kısım 3`):**
-   - Sunucu: `(localdb)\OCSTS` | Veritabanı: `OCSTS` | Kullanıcı: `OCSTS` | Şifre: `Ruhi1234`
-   - Tablolar: `dbo.Exams` ve `dbo.StudyPlans` (`SSET/Data/OcstsDbContext.cs`, `SSET/Data/DbInitializer.cs`, `SSET/Database/OCSTS_Database.sql`).
-   - Tüm sınav ve çalışma planı verileri JSON dosyalarından MSSQL veritabanına taşınmıştır; tüm listeleme, ekleme, güncelleme (`Edit`) ve silme işlemleri doğrudan SQL Server üzerinde gerçekleşir.
-2. **ViewComponent (`AcademicSummaryViewComponent`):**
-   - `OcstsDbContext` üzerinden canlı veritabanı istatistiklerini hesaplar ve `Home/Index` (`full`), `Exam/Index` (`exams`), `StudyPlan/Index` (`study`), `Home/About` (`compact`) olmak üzere 4 farklı sayfada gösterilir.
-3. **PartialView (`_ExamCardPartial`, `_StudyPlanCardPartial`, `_AlertMessagePartial`):**
-   - Ana Sayfa vitrininde ve Ekle/Güncelle sayfalarının sağ önizleme panellerinde tekrar kullanılır.
-4. **HtmlHelpers ile Form Elemanları & Güncelleme (`Edit`) Özelliği:**
-   - Tüm ekleme (`Create`), güncelleme (`Edit`), not girişi (`UpdateScore`) ve süre güncelleme (`UpdateHours`) formları `HtmlHelpers` ile oluşturulmuştur.
+- **Veritabanı:** PostgreSQL 19 (`127.0.0.1:5432` → `ocsts_db`)
+- **Kurulum Scripti:** `SSET/Database/OCSTS_PostgreSQL.sql`
+- **Varlıklar (7 Tablo — 3NF):** `semesters`, `students`, `courses`, `exams`, `study_plans`, `study_sessions`, `audit_logs`
+- **Kısıtlar:** `PK`, `FK (RESTRICT/CASCADE)`, `UNIQUE`, `CHECK`, `NOT NULL`, `DEFAULT` (5+ türde 14+ kısıt)
+- **Performans:** 10 adet B-Tree, Composite, Partial ve Covering (`INCLUDE`) indeks
+- **Programlama Nesneleri:** 3 Stored Procedure, 5 View, 5 UDF
+- **Güvenlik & Maskeleme:** `ocsts_admin`, `ocsts_app`, `ocsts_viewer` rolleri ve `vw_masked_students`

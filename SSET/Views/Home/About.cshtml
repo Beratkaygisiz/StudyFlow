@@ -2,30 +2,27 @@
     ViewData["Title"] = "Hakkında";
 }
 
-<!-- ÜST BANNER  -->
+<!-- ÜST BANNER -->
 <section class="ocsts-hero p-4 p-lg-5 mb-4">
     <div class="ocsts-hero-pill mb-3">
-        <i class="bi bi-layers-fill text-info"></i>
-        <span>Proje Vizyonu & Teknik Mimari • ASP.NET Core MVC + MSSQL</span>
+        <i class="bi bi-database-fill-check text-info"></i>
+        <span>ASP.NET Core MVC + PostgreSQL 19 • 7 Tablo (3NF) • 5 View • 3 SP • 5 UDF • 3 Rol</span>
     </div>
     <h1 class="fw-extrabold mb-2">@ViewBag.ProjectName</h1>
-    <p class="lead mb-0" style="color: rgba(255,255,255,0.86); max-width: 780px;">
-        @ViewBag.Subtitle Üniversite öğrencilerinin sınav tarihlerini, hedef notlarını ve ders çalışma süreçlerini tek bir merkezden düzenli biçimde yönetebilmeleri için <strong>ASP.NET Core MVC</strong> mimarisiyle geliştirilmiş büyümeye açık bir web uygulamasıdır.
+    <p class="lead mb-0" style="color: rgba(255,255,255,0.86); max-width: 820px;">
+        @ViewBag.Subtitle Üniversite öğrencilerinin derslerini, sınav tarihlerini, hedef notlarını ve çalışma oturumlarını <strong>PostgreSQL 19 RDBMS</strong> ve <strong>ASP.NET Core MVC</strong> mimarisiyle tek merkezden yöneten tam kapsamlı web uygulamasıdır.
     </p>
 </section>
 
-@*    VIEWCOMPONENT ÇAĞRISI (Hakkında Sayfası Canlı Özet)
-    *@
 @await Component.InvokeAsync("AcademicSummary", new { mode = "compact" })
 
-<!-- SLAYT 02 & 03: PROBLEM, İHTİYAÇ VE PROJENİN AMACI -->
+<!-- PROBLEM VE SENARYO -->
 <div class="row g-4 mb-4">
     <div class="col-lg-6">
         <div class="card border-0 h-100">
             <div class="card-body p-4">
                 <span class="badge bg-danger-subtle text-danger-emphasis mb-2">Problem ve İhtiyaç</span>
                 <h4 class="fw-bold mb-3">Öğrenciler sınav dönemlerinde neden zorlanıyor?</h4>
-
                 <div class="d-flex gap-3 mb-3">
                     <span class="ocsts-step-num">01</span>
                     <div>
@@ -37,14 +34,14 @@
                     <span class="ocsts-step-num">02</span>
                     <div>
                         <h6 class="fw-bold mb-1">Takip Güçlüğü</h6>
-                        <p class="text-muted small mb-0">Hangi derse ne kadar çalışıldığı ve hangi konunun eksik kaldığı zamanla karışır.</p>
+                        <p class="text-muted small mb-0">Hangi derse kaç saat çalışıldığı ve hangi konunun eksik kaldığı zamanla karışır.</p>
                     </div>
                 </div>
                 <div class="d-flex gap-3">
                     <span class="ocsts-step-num">03</span>
                     <div>
-                        <h6 class="fw-bold mb-1">Görünürlük Eksikliği</h6>
-                        <p class="text-muted small mb-0">Tamamlanan ve bekleyen çalışmalar tek bir ekranda net biçimde görülemez.</p>
+                        <h6 class="fw-bold mb-1">Görünürlük & Veri Bütünlüğü Eksikliği</h6>
+                        <p class="text-muted small mb-0">3NF ilişkisel veritabanı, saklı yordamlar ve rapor görünümleri ile hem görünürlük hem veri tutarlılığı sağlanır.</p>
                     </div>
                 </div>
             </div>
@@ -54,147 +51,84 @@
     <div class="col-lg-6">
         <div class="card border-0 h-100">
             <div class="card-body p-4">
-                <span class="badge bg-success-subtle text-success-emphasis mb-2">Hedef Kullanıcı & Örnek Akış</span>
-                <h4 class="fw-bold mb-3">Bireysel Üniversite Öğrencisi Senaryosu</h4>
-                <p class="text-muted small mb-3">
-                    Çok sayıda ders ve sınavı aynı dönemde yönetmek isteyen öğrenciler için uçtan uca kullanım senaryosu:
-                </p>
-
-                <div class="ocsts-item-card p-3 rounded-3 mb-2">
-                    <div class="fw-semibold small"><i class="bi bi-1-circle-fill text-primary me-2"></i>Sınav ve Hedef Kaydı</div>
-                    <div class="text-muted small mt-1">Öğrenci yaklaşan <strong>Web Programlama</strong> sınavını sisteme ekler ve hedef not olarak <strong>90 puan</strong> belirler.</div>
+                <span class="badge bg-success-subtle text-success-emphasis mb-2">100 Puanlık RDBMS (PostgreSQL) Mimarisi</span>
+                <h4 class="fw-bold mb-3">7 Normalize Varlık (3NF) & İlişkisel Tasarım</h4>
+                <div class="row g-2 small">
+                    <div class="col-sm-6"><div class="ocsts-item-card p-2 rounded-3"><strong>1. <code>semesters</code></strong> — Akademik dönemler</div></div>
+                    <div class="col-sm-6"><div class="ocsts-item-card p-2 rounded-3"><strong>2. <code>students</code></strong> — Öğrenciler (PII maskeli)</div></div>
+                    <div class="col-sm-6"><div class="ocsts-item-card p-2 rounded-3"><strong>3. <code>courses</code></strong> — Dersler (FK → semesters)</div></div>
+                    <div class="col-sm-6"><div class="ocsts-item-card p-2 rounded-3"><strong>4. <code>exams</code></strong> — Sınavlar (FK → students, courses)</div></div>
+                    <div class="col-sm-6"><div class="ocsts-item-card p-2 rounded-3"><strong>5. <code>study_plans</code></strong> — Çalışma konuları</div></div>
+                    <div class="col-sm-6"><div class="ocsts-item-card p-2 rounded-3"><strong>6. <code>study_sessions</code></strong> — Çalışma oturumları</div></div>
+                    <div class="col-12"><div class="ocsts-item-card p-2 rounded-3"><strong>7. <code>audit_logs</code></strong> — Stored Procedure işlem ve güvenlik günlüğü</div></div>
                 </div>
-                <div class="ocsts-item-card p-3 rounded-3 mb-2">
-                    <div class="fw-semibold small"><i class="bi bi-2-circle-fill text-primary me-2"></i>Çalışma Konularının Planlanması</div>
-                    <div class="text-muted small mt-1">Sınav için çalışması gereken <strong>MVC, ViewComponent ve Razor</strong> konularını saat hedefleriyle çalışma planına kaydeder.</div>
-                </div>
-                <div class="ocsts-item-card p-3 rounded-3">
-                    <div class="fw-semibold small"><i class="bi bi-3-circle-fill text-success me-2"></i>İlerleme ve Not Takibi</div>
-                    <div class="text-muted small mt-1">Çalıştığı saatleri girdikçe konular otomatik <strong>Tamamlandı</strong> olarak işaretlenir; sınav sonrası gerçek notunu kaydeder.</div>
+                <div class="mt-3">
+                    <a asp-controller="Analytics" asp-action="Index" class="btn btn-sm btn-ocsts-primary px-3">
+                        <i class="bi bi-shield-lock-fill me-1"></i>5 View, İndeksler ve Rol Maskelemesini Canlı Gör
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- TEMEL MODÜLLER -->
-<div class="row g-4 mb-4">
-    <div class="col-md-6">
-        <div class="card border-0 h-100">
-            <div class="card-body p-4">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="ocsts-icon-box bg-primary bg-opacity-10 text-primary">
-                        <i class="bi bi-calendar2-check-fill"></i>
-                    </div>
-                    <div>
-                        <span class="badge ocsts-badge-soft-primary">Modül 01</span>
-                        <h5 class="fw-bold mb-0">Sınav Yönetimi (Exam)</h5>
-                    </div>
-                </div>
-                <ul class="small text-muted mb-0 ps-3">
-                    <li class="mb-1">Ders adı, sınav türü (Vize/Final/Quiz/Proje), sınav tarihi ve hedef not kaydı</li>
-                    <li class="mb-1">Tablo üzerinden sınav bilgilerini düzenleme (<strong>Güncelle</strong>) ve silme</li>
-                    <li class="mb-1">Yaklaşan sınavlar için kalan gün sayacı ve tarihi geçen sınavlar için <strong>"Sınav Notu Gir"</strong> penceresi</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card border-0 h-100">
-            <div class="card-body p-4">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="ocsts-icon-box bg-success bg-opacity-10 text-success">
-                        <i class="bi bi-list-task"></i>
-                    </div>
-                    <div>
-                        <span class="badge bg-success-subtle text-success-emphasis">Modül 02</span>
-                        <h5 class="fw-bold mb-0">Çalışma Planı (StudyPlan)</h5>
-                    </div>
-                </div>
-                <ul class="small text-muted mb-0 ps-3">
-                    <li class="mb-1">Ders adı, konu başlığı, öncelik düzeyi ve hedeflenen çalışma süresi kaydı</li>
-                    <li class="mb-1">Tablo üzerinden doğrudan çalışılan saat güncelleme ve konu bilgilerini düzenleme (<strong>Güncelle</strong>)</li>
-                    <li class="mb-1">Hedef süreye ulaşıldığında otomatik <strong>"Tamamlandı"</strong> durum geçişi ve ilerleme çubuğu</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ALTYAPI -->
+<!-- TEKNİK ALTYAPI KARTLARI -->
 <div class="card border-0 mb-2">
     <div class="card-body p-4 p-lg-5">
         <div class="mb-4">
-            <span class="badge ocsts-badge-soft-primary mb-2">Teknik Mimari • EF Core, MSSQL & Bileşenler</span>
-            <h4 class="fw-bold mb-1">Teknik Altyapı ve Veritabanı Mimarisi</h4>
+            <span class="badge ocsts-badge-soft-primary mb-2">Veritabanı & Web Mimarisi</span>
+            <h4 class="fw-bold mb-1">PostgreSQL 19 + ASP.NET Core MVC Özellikleri</h4>
             <p class="text-muted small mb-0">
-                ASP.NET Core MVC iskeleti (3 Controller, tam CRUD ekranları ve Razor görünümleri) üzerinde çalışan modern bileşenler ve MSSQL veritabanı katmanı:
+                RDBMS (PostgreSQL) proje kriterlerinin tamamı gerçek veritabanı nesneleriyle uygulanmıştır:
             </p>
         </div>
 
         <div class="row g-3">
             <div class="col-md-6">
                 <div class="ocsts-item-card p-3 rounded-3 h-100">
-                    <h6 class="fw-bold text-primary mb-2">
-                        <i class="bi bi-boxes me-1"></i>1. ViewComponent Kullanımı
-                    </h6>
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-key-fill me-1"></i>Anahtarlar & 14+ Constraint (5 Farklı Tür)</h6>
                     <p class="small text-muted mb-0">
-                        <code>AcademicSummaryViewComponent</code> kendi bağımsız C# <code>Invoke()</code> mantığıyla sınav ve çalışma verilerini analiz eder. <strong>Ana Sayfa</strong> (tam özet), <strong>Sınav Yönetimi</strong> (sınav KPI), <strong>Çalışma Planı</strong> (süre ilerlemesi) ve <strong>Hakkında</strong> (kompakt durum) olmak üzere 4 farklı sayfada senaryoya uygun modlarda gösterilir.
+                        <code>PRIMARY KEY</code>, <code>FOREIGN KEY</code> (<code>RESTRICT</code>/<code>CASCADE</code>), <code>UNIQUE</code> (öğrenci no, e-posta, dönem-ders kodu), <code>CHECK</code> (not 0–100, süre 1–24, tarih tutarlılığı), <code>NOT NULL</code> ve <code>DEFAULT</code> kısıtları.
                     </p>
                 </div>
             </div>
-
             <div class="col-md-6">
                 <div class="ocsts-item-card p-3 rounded-3 h-100">
-                    <h6 class="fw-bold text-primary mb-2">
-                        <i class="bi bi-puzzle-fill me-1"></i>2. PartialView Kullanımı
-                    </h6>
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-speedometer2 me-1"></i>Sorgu Performansı Stratejileri (10 İndeks)</h6>
                     <p class="small text-muted mb-0">
-                        <code>_ExamCardPartial</code> ve <code>_StudyPlanCardPartial</code> bileşenleri hem <strong>Ana Sayfa</strong> vitrininde hem de <strong>Yeni Sınav / Konu Ekle</strong> sayfalarının sağ önizleme panellerinde tekrar kullanılarak kod tekrarını önler. <code>_AlertMessagePartial</code> ise sayfalar arası işlem bildirimlerini gösterir.
+                        B-Tree Foreign Key indeksleri, Composite (<code>student_id, exam_date</code>), Partial (<code>WHERE actual_score IS NULL</code>, <code>WHERE is_completed = FALSE</code>) ve Covering (<code>INCLUDE</code>) indeksler.
                     </p>
                 </div>
             </div>
-
             <div class="col-md-6">
                 <div class="ocsts-item-card p-3 rounded-3 h-100">
-                    <h6 class="fw-bold text-primary mb-2">
-                        <i class="bi bi-input-cursor-text me-1"></i>3. HtmlHelpers & Sayfalar Arası Veri Akışı
-                    </h6>
+                    <h6 class="fw-bold text-success mb-2"><i class="bi bi-gear-wide-connected me-1"></i>3 Stored Procedure & 5 UDF (Fonksiyon)</h6>
                     <p class="small text-muted mb-0">
-                        Tüm veri giriş formları <code>Html.BeginForm</code>, <code>Html.LabelFor</code>, <code>Html.TextBoxFor</code>, <code>Html.DropDownListFor</code>, <code>Html.TextAreaFor</code> ve <code>Html.CheckBoxFor</code> ile oluşturulmuştur. Ekleme sayfasından girilen her kayıt, <strong>Listeleme</strong> sayfalarında ve <strong>Ana Sayfa</strong> üzerinde anında görüntülenir.
+                        <code>sp_record_exam_score</code>, <code>sp_log_study_session</code>, <code>sp_register_course_with_exam</code> saklı yordamları ve <code>fn_completion_percentage</code>, <code>fn_grade_status</code>, <code>fn_mask_email</code>, <code>fn_mask_phone</code>, <code>fn_mask_student_no</code> fonksiyonları.
                     </p>
                 </div>
             </div>
-
             <div class="col-md-6">
                 <div class="ocsts-item-card p-3 rounded-3 h-100">
-                    <h6 class="fw-bold text-primary mb-2">
-                        <i class="bi bi-palette2 me-1"></i>4. Modernize Edilmiş Arayüz & Koyu Mod
-                    </h6>
+                    <h6 class="fw-bold text-success mb-2"><i class="bi bi-shield-lock-fill me-1"></i>5 View, Yetkilendirme & Veri Maskeleme</h6>
                     <p class="small text-muted mb-0">
-                        CSS değişkenleri (Custom Properties), Plus Jakarta Sans tipografisi, cam efektli (glassmorphism) üst menü, görsel ilerleme çubukları ve tam uyumlu <strong>Açık / Koyu Mod</strong> desteği ile kullanıcı deneyimi daha anlaşılır ve modern hale getirilmiştir.
+                        <code>ocsts_admin</code>, <code>ocsts_app</code> ve <code>ocsts_viewer</code> rolleri. Kısıtlı <code>ocsts_viewer</code> rolü ham <code>students</code> tablosunu göremez; yalnızca <code>vw_masked_students</code> ve 4 rapor görünümüne erişebilir.
                     </p>
                 </div>
             </div>
-
             <div class="col-md-6">
                 <div class="ocsts-item-card p-3 rounded-3 h-100">
-                    <h6 class="fw-bold text-success mb-2">
-                        <i class="bi bi-database-fill-check me-1"></i>5. MSSQL Veritabanı & Entity Framework Core
-                    </h6>
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-boxes me-1"></i>ViewComponent, PartialView & HtmlHelpers</h6>
                     <p class="small text-muted mb-0">
-                        Tüm sınav (<code>dbo.Exams</code>) ve çalışma planı (<code>dbo.StudyPlans</code>) kayıtları <code>(localdb)\OCSTS</code> sunucusundaki <strong>OCSTS</strong> veritabanında tutulur. <code>OcstsDbContext</code> üzerinden tüm ekleme, listeleme, güncelleme ve silme işlemleri doğrudan SQL Server üzerinde gerçekleşir.
+                        <code>AcademicSummaryViewComponent</code> (4 mod), <code>_ExamCardPartial</code>, <code>_StudyPlanCardPartial</code>, <code>_AlertMessagePartial</code> ve tüm formlarda <code>HtmlHelpers</code>.
                     </p>
                 </div>
             </div>
-
             <div class="col-md-6">
                 <div class="ocsts-item-card p-3 rounded-3 h-100">
-                    <h6 class="fw-bold text-success mb-2">
-                        <i class="bi bi-pencil-square me-1"></i>6. Tam CRUD Güncelleme (Edit) Desteği
-                    </h6>
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-palette2 me-1"></i>Modern Arayüz & Açık/Koyu Mod</h6>
                     <p class="small text-muted mb-0">
-                        Hem Sınav Takip Listesi hem de Ders Çalışma Planı tablolarındaki her kayıt, <code>HtmlHelpers</code> ile oluşturulmuş <code>Edit</code> sayfaları üzerinden güncellenebilir; değişiklikler anında veritabanına ve diğer sayfalara yansır.
+                        Bootstrap 5.3, Plus Jakarta Sans tipografisi, cam efektli üst menü, tam CRUD (Ekle/Listele/Güncelle/Sil) ekranları ve kalıcı Açık/Koyu Mod desteği.
                     </p>
                 </div>
             </div>

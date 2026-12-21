@@ -6,30 +6,23 @@
 <!-- SAYFA ÜST BAŞLIĞI -->
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 ocsts-page-header">
     <div>
-        <span class="badge ocsts-badge-soft-primary mb-2">Modül 01 • Sınav Yönetimi</span>
+        <span class="badge ocsts-badge-soft-primary mb-2">Modül 01 • PostgreSQL 3NF & Stored Procedure</span>
         <h2 class="fw-bold mb-1">Sınav Takip Listesi</h2>
         <p class="text-muted mb-0">
-            Yeni Sınav Ekle sayfasından girdiğiniz sınavlar burada doğrudan listelenir; tarihi geçen sınavların gerçek notlarını kaydedebilirsiniz.
+            Sınavlar <code>courses</code> ve <code>students</code> tablolarıyla ilişkili tutulur; geçmiş sınavlara not girildiğinde <code>sp_record_exam_score</code> saklı yordamı çalışır.
         </p>
     </div>
-    <div class="flex-shrink-0">
+    <div class="flex-shrink-0 d-flex gap-2">
+        <a asp-controller="Analytics" asp-action="Index" class="btn btn-outline-primary rounded-3 px-3 py-2">
+            <i class="bi bi-bar-chart-line me-1"></i>Rapor & View'lar
+        </a>
         <a asp-controller="Exam" asp-action="Create" class="btn btn-ocsts-primary px-4 py-2 shadow-sm">
             <i class="bi bi-plus-circle me-1"></i>Yeni Sınav Ekle
         </a>
     </div>
 </div>
 
-@* ============================================================================
-   [KISIM 2 İSTERİ] - PARTIALVIEW ÇAĞRISI (_AlertMessagePartial)
-   Create sayfasından yönlendirildiğinde başarı mesajını gösterir.
-   ============================================================================ *@
 @await Html.PartialAsync("_AlertMessagePartial")
-
-@* ============================================================================
-   [KISIM 2 İSTERİ] - VIEWCOMPONENT ÇAĞRISI (Senaryo 2: Sınav Odaklı KPI Şeridi)
-   Aynı AcademicSummaryViewComponent burada "exams" parametresi ile çağrılarak
-   sadece sınav istatistiklerini (Toplam, Yaklaşan, Not Bekleyen, Ortalama) gösterir.
-   ============================================================================ *@
 @await Component.InvokeAsync("AcademicSummary", new { mode = "exams" })
 
 <!-- DİNAMİK SINAV TABLOSU -->
@@ -51,6 +44,7 @@
                     <thead>
                         <tr>
                             <th>Ders & Sınav Türü</th>
+                            <th>Öğrenci</th>
                             <th>Tarih & Saat</th>
                             <th class="text-center">Hedef Not</th>
                             <th>Durum / Alınan Not</th>
@@ -74,7 +68,16 @@
                             <tr>
                                 <td>
                                     <div class="fw-bold">@exam.CourseName</div>
-                                    <span class="badge @typeBadge mt-1">@(string.IsNullOrWhiteSpace(exam.ExamType) ? "Vize" : exam.ExamType)</span>
+                                    <div class="d-flex align-items-center gap-1 mt-1 flex-wrap">
+                                        @if (!string.IsNullOrWhiteSpace(exam.CourseCode))
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">@exam.CourseCode</span>
+                                        }
+                                        <span class="badge @typeBadge">@(string.IsNullOrWhiteSpace(exam.ExamType) ? "Vize" : exam.ExamType)</span>
+                                    </div>
+                                </td>
+                                <td class="small text-muted">
+                                    <i class="bi bi-person-circle me-1 text-primary"></i>@(exam.Student?.FullName ?? "Öğrenci")
                                 </td>
                                 <td>
                                     <div class="fw-medium">
@@ -102,7 +105,7 @@
                                                 <i class="bi @(reachedTarget ? "bi-trophy-fill" : "bi-check-circle-fill") me-1"></i>Not: @exam.ActualScore / 100
                                             </span>
                                             <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 py-1 px-2"
-                                                    data-bs-toggle="modal" data-bs-target="#scoreModal-@exam.Id" title="Notu Düzenle">
+                                                    data-bs-toggle="modal" data-bs-target="#scoreModal-@exam.Id" title="Notu Düzenle (SP)">
                                                 <i class="bi bi-pencil"></i>
                                             </button>
                                         </div>
@@ -115,7 +118,7 @@
                                         </button>
                                     }
                                 </td>
-                                <td class="text-muted small" style="max-width: 240px;">
+                                <td class="text-muted small" style="max-width: 220px;">
                                     @(string.IsNullOrWhiteSpace(exam.Description) ? "—" : exam.Description)
                                 </td>
                                 <td class="text-end text-nowrap">
@@ -142,7 +145,7 @@
     </div>
 </div>
 
-@* HtmlHelpers form *@
+@* STORED PROCEDURE (sp_record_exam_score) TETİKLEYEN NOT GİRME MODALLARI *@
 @foreach (var exam in Model.Where(e => e.ExamDate < DateTime.Now))
 {
     <div class="modal fade" id="scoreModal-@exam.Id" tabindex="-1" aria-hidden="true">
@@ -150,13 +153,12 @@
             <div class="modal-content rounded-4 shadow">
                 <div class="modal-header border-bottom-0 pb-0">
                     <div>
-                        <span class="badge ocsts-badge-soft-primary mb-1">@exam.ExamType</span>
+                        <span class="badge ocsts-badge-soft-primary mb-1">@exam.ExamType • sp_record_exam_score</span>
                         <h5 class="modal-title fw-bold">@exam.CourseName — Not Girişi</h5>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
 
-                @* HTMLHELPERS İLE FORM OLUŞTURMA *@
                 @using (Html.BeginForm("UpdateScore", "Exam", FormMethod.Post))
                 {
                     @Html.AntiForgeryToken()
@@ -164,7 +166,7 @@
 
                     <div class="modal-body py-3">
                         <p class="small text-muted mb-3">
-                            Bu sınav için belirlediğiniz hedef puan: <strong>@exam.TargetScore</strong>. Aldığınız gerçek sınav puanını aşağıya giriniz:
+                            Hedef puan: <strong>@exam.TargetScore</strong>. Kaydettiğinizde PostgreSQL <code>sp_record_exam_score</code> saklı yordamı notu kaydeder ve <code>audit_logs</code> tablosuna otomatik log yazar.
                         </p>
                         <div class="mb-2">
                             @Html.Label("actualScore_" + exam.Id, "Alınan Gerçek Not (0 - 100)", new { @class = "form-label fw-semibold" })
@@ -182,7 +184,7 @@
                     </div>
                     <div class="modal-footer border-top-0 pt-0">
                         <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Vazgeç</button>
-                        <button type="submit" class="btn btn-ocsts-primary px-4">Notu Kaydet</button>
+                        <button type="submit" class="btn btn-ocsts-primary px-4">Notu Kaydet (SP)</button>
                     </div>
                 }
             </div>
