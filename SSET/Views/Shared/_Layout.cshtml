@@ -40,7 +40,7 @@
                     </span>
                     <div class="lh-sm">
                         <span class="d-block fw-extrabold tracking-tight" style="color: var(--ocsts-text);">OCSTS</span>
-                        <span class="d-none d-sm-block text-muted" style="font-size: 0.7rem; font-weight: 500;">Öğrenci Çalışma & Sınav Takip</span>
+                        <span class="d-none d-sm-block text-muted" style="font-size: 0.7rem; font-weight: 500;">PostgreSQL • MVC Takip</span>
                     </div>
                 </a>
 
@@ -58,15 +58,27 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link ocsts-nav-link @(currentController == "Course" ? "active" : "")"
+                               asp-controller="Course" asp-action="Index">
+                                <i class="bi bi-book-half me-1"></i>Dersler
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link ocsts-nav-link @(currentController == "Exam" ? "active" : "")"
                                asp-controller="Exam" asp-action="Index">
-                                <i class="bi bi-calendar2-check-fill me-1"></i>Sınav Yönetimi
+                                <i class="bi bi-calendar2-check-fill me-1"></i>Sınavlar
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link ocsts-nav-link @(currentController == "StudyPlan" ? "active" : "")"
                                asp-controller="StudyPlan" asp-action="Index">
-                                <i class="bi bi-journal-Check me-1 bi-list-task"></i>Çalışma Planı
+                                <i class="bi bi-list-task me-1"></i>Çalışma Planı
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link ocsts-nav-link @(currentController == "Analytics" ? "active" : "")"
+                               asp-controller="Analytics" asp-action="Index">
+                                <i class="bi bi-shield-lock-fill me-1"></i>Rapor & Güvenlik
                             </a>
                         </li>
                         <li class="nav-item">
@@ -80,10 +92,10 @@
                     <!-- Sağ Üst Hızlı Ekleme Linkleri ve Koyu/Açık Mod Butonu -->
                     <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0">
                         <a asp-controller="Exam" asp-action="Create" class="btn btn-sm btn-ocsts-primary px-3 py-2">
-                            <i class="bi bi-plus-lg me-1"></i>Sınav Ekle
+                            <i class="bi bi-plus-lg me-1"></i>Sınav
                         </a>
                         <a asp-controller="StudyPlan" asp-action="Create" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 fw-semibold">
-                            <i class="bi bi-plus-lg me-1"></i>Konu Ekle
+                            <i class="bi bi-plus-lg me-1"></i>Konu
                         </a>
                         <button id="themeToggleBtn" type="button" class="theme-toggle-btn ms-1" title="Koyu / Açık Mod Geçişi">
                             <i id="themeIcon" class="bi bi-moon-stars-fill"></i>
@@ -107,9 +119,9 @@
             </div>
             <div class="d-flex flex-wrap gap-2 justify-content-center">
                 <span class="badge ocsts-badge-soft-primary">ASP.NET Core MVC</span>
-                <span class="badge bg-secondary-subtle text-secondary-emphasis">ViewComponent</span>
-                <span class="badge bg-secondary-subtle text-secondary-emphasis">PartialView</span>
-                <span class="badge bg-secondary-subtle text-secondary-emphasis">HtmlHelpers</span>
+                <span class="badge bg-success-subtle text-success-emphasis">PostgreSQL 19 & EF Core</span>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">7 Tablo (3NF)</span>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">5 View • 3 SP • 5 UDF</span>
             </div>
         </div>
     </footer>

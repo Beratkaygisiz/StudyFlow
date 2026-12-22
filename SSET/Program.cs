@@ -1,10 +1,19 @@
+using Microsoft.EntityFrameworkCore;
+using OCSTS.Data;
+
+// PostgreSQL "timestamp without time zone" sütunlarıyla yerel DateTime değerlerinin sorunsuz çalışması için
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ==========================================================================
 // 1. SERVİSLERİN KAYDEDİLMESİ (DEPENDENCY INJECTION / HİZMET KAYITLARI)
 // ==========================================================================
-// ASP.NET Core MVC yapısını ve Razor View motorunu projeye dahil ediyoruz.
 builder.Services.AddControllersWithViews();
+
+// Entity Framework Core - PostgreSQL 19 (ocsts_db / en az yetkili rol: ocsts_app)
+builder.Services.AddDbContext<OcstsDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
 
@@ -13,29 +22,21 @@ var app = builder.Build();
 // ==========================================================================
 if (!app.Environment.IsDevelopment())
 {
-    // Sunucu tarafında hata oluştuğunda yönlendirilecek hata sayfası
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
-
-// wwwroot klasöründeki statik dosyaların (CSS, JS, resimler) sunulabilmesini sağlar
 app.UseRouting();
-
 app.UseAuthorization();
-
 app.MapStaticAssets();
 
 // ==========================================================================
 // 3. VARSAYILAN ROTA TANIMI (DEFAULT ROUTING)
 // ==========================================================================
-// Tarayıcıdan adres çubuğuna sadece alan adı girildiğinde (örn: localhost:5000),
-// varsayılan olarak HomeController içindeki Index metodunun çalışmasını sağlar.
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-// Uygulamayı başlat ve gelen web isteklerini dinle
 app.Run();

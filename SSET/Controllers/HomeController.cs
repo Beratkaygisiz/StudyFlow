@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OCSTS.Data;
 using OCSTS.Models;
 
 namespace OCSTS.Controllers
@@ -6,23 +8,43 @@ namespace OCSTS.Controllers
     /// <summary>
     /// ANA KONTROLCÜ (HomeController):
     /// Karşılama ekranı (Index) ve Proje Hakkında (About) sayfalarını yönetir.
-    /// Kısım 2 kapsamında diğer sayfalardaki formlardan (HtmlHelpers ile) girilen sınav
-    /// ve çalışma planı verilerini Ana Sayfada doğrudan göstermek için DashboardViewModel kullanır.
+    /// 3NF normalize PostgreSQL tablolarından (exams, study_plans, courses, students)
+    /// ilişkili verileri okuyarak DashboardViewModel ile Ana Sayfaya taşır.
     /// </summary>
     public class HomeController : Controller
     {
-        // 1. View: Index (Karşılama Ekranı ve Genel Akademik Gösterge Paneli)
-        [HttpGet]
-        public IActionResult Index()
+        private readonly OcstsDbContext _context;
+
+        public HomeController(OcstsDbContext context)
         {
+            _context = context;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            var now = DateTime.Now;
+
+            var exams = await _context.Exams
+                .Include(e => e.Course)
+                .Include(e => e.Student)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var plans = await _context.StudyPlans
+                .Include(p => p.Course)
+                .Include(p => p.Student)
+                .AsNoTracking()
+                .ToListAsync();
+
             var dashboardModel = new DashboardViewModel
             {
-                UpcomingAndRecentExams = ExamController.GetExams()
-                    .OrderBy(e => e.ExamDate < DateTime.Now) // Önce yaklaşan sınavlar, sonra geçmiş sınavlar
+                UpcomingAndRecentExams = exams
+                    .OrderBy(e => e.ExamDate < now)
                     .ThenBy(e => e.ExamDate)
                     .ToList(),
-                StudyPlans = StudyPlanController.GetStudyPlans()
-                    .OrderBy(p => p.IsCompleted) // Önce devam eden konular, sonra tamamlananlar
+                StudyPlans = plans
+                    .OrderBy(p => p.IsCompleted || (p.PlannedHours > 0 && p.CompletedHours >= p.PlannedHours))
                     .ThenByDescending(p => p.Id)
                     .ToList()
             };
@@ -30,7 +52,6 @@ namespace OCSTS.Controllers
             return View(dashboardModel);
         }
 
-        // 2. View: About (Proje Vizyonu, Modüller ve Kısım 1 - Kısım 2 Mimari Bilgileri)
         [HttpGet]
         public IActionResult About()
         {
@@ -39,7 +60,6 @@ namespace OCSTS.Controllers
             return View();
         }
 
-        // Hata Sayfası
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

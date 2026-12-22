@@ -1,0 +1,358 @@
+@model OCSTS.Models.AnalyticsDashboardViewModel
+@{
+    ViewData["Title"] = "Raporlar, Güvenlik ve Maskeleme";
+    bool isAdmin = Model.ActiveRoleMode == "admin";
+}
+
+<!-- ÜST BAŞLIK + ROL DEĞİŞTİRİCİ (YETKİLENDİRME VE MASKELEME CANLI DEMOSU) -->
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4 ocsts-page-header">
+    <div>
+        <span class="badge ocsts-badge-soft-primary mb-2">PostgreSQL 19 • 5 View • 5 UDF • 3 SP • 3 Rol • 10 İndeks</span>
+        <h2 class="fw-bold mb-1">Veritabanı Raporları, Güvenlik ve Performans</h2>
+        <p class="text-muted mb-0">
+            Bu sayfadaki tüm tablolar doğrudan PostgreSQL <strong>View</strong>, <strong>UDF</strong> ve <strong>pg_indexes</strong> sistem kataloglarından aktif rol (<code>@Model.ActiveDbUser</code>) ile çekilmektedir.
+        </p>
+    </div>
+    <div class="btn-group shadow-sm flex-shrink-0" role="group" aria-label="Veritabanı Rolü Seçimi">
+        <a asp-controller="Analytics" asp-action="Index" asp-route-role="viewer"
+           class="btn @(!isAdmin ? "btn-ocsts-primary" : "btn-outline-secondary")">
+            <i class="bi bi-eye-slash-fill me-1"></i>Kısıtlı İzleyici (<code>ocsts_viewer</code>)
+        </a>
+        <a asp-controller="Analytics" asp-action="Index" asp-route-role="admin"
+           class="btn @(isAdmin ? "btn-ocsts-primary" : "btn-outline-secondary")">
+            <i class="bi bi-shield-check me-1"></i>Yönetici (<code>ocsts_admin</code>)
+        </a>
+    </div>
+</div>
+
+<!-- YETKİLENDİRME & MASKELEME CANLI KANIT KARTI -->
+<div class="card border-0 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <span class="badge @(isAdmin ? "bg-success-subtle text-success-emphasis" : "bg-warning-subtle text-warning-emphasis") mb-1">
+                    Aktif PostgreSQL Bağlantı Rolü: @Model.ActiveDbUser
+                </span>
+                <h5 class="fw-bold mb-0">Yetkilendirme (GRANT/REVOKE) ve Veri Maskeleme Operasyonu</h5>
+            </div>
+            <div class="small text-muted">
+                <strong>Roller:</strong> <code>ocsts_admin</code> (Tam Yetki) • <code>ocsts_app</code> (Uygulama CRUD) • <code>ocsts_viewer</code> (Sadece View)
+            </div>
+        </div>
+
+        <div class="alert @(isAdmin ? "alert-success" : "alert-warning") border-0 d-flex align-items-center gap-3 mb-4">
+            <i class="bi @(isAdmin ? "bi-unlock-fill" : "bi-shield-lock-fill") fs-4"></i>
+            <div class="small">
+                <strong>Canlı PostgreSQL Yetki Testi (<code>SELECT * FROM students</code>):</strong><br />
+                <code>@Model.ViewerRawTableTestResult</code>
+            </div>
+        </div>
+
+        <!-- VIEW 5: vw_masked_students (ve Admin modunda ham students karşılaştırması) -->
+        <div class="row g-4">
+            <div class="@(isAdmin ? "col-lg-6" : "col-12")">
+                <h6 class="fw-bold mb-2">
+                    <span class="badge ocsts-badge-soft-primary me-1">View 5</span>
+                    <code>vw_masked_students</code> — Maskelenmiş Öğrenci Görünümü (<code>fn_mask_email</code>, <code>fn_mask_phone</code>, <code>fn_mask_student_no</code>)
+                </h6>
+                <div class="table-responsive">
+                    <table class="table ocsts-table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Öğrenci No (Maskeli)</th>
+                                <th>Ad Soyad</th>
+                                <th>E-Posta (Maskeli)</th>
+                                <th>Telefon (Maskeli)</th>
+                                <th>Bölüm</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.MaskedStudents)
+                            {
+                                <tr>
+                                    <td><code>@s.MaskedStudentNo</code></td>
+                                    <td class="fw-semibold">@s.FullName</td>
+                                    <td><code>@s.MaskedEmail</code></td>
+                                    <td><code>@s.MaskedPhone</code></td>
+                                    <td class="small text-muted">@s.Department</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if (isAdmin)
+            {
+                <div class="col-lg-6">
+                    <h6 class="fw-bold mb-2">
+                        <span class="badge bg-success-subtle text-success-emphasis me-1">Admin Ham Tablo</span>
+                        <code>students</code> — Yalnızca <code>ocsts_admin</code> / <code>ocsts_app</code> Görebilir
+                    </h6>
+                    <div class="table-responsive">
+                        <table class="table ocsts-table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Öğrenci No</th>
+                                    <th>Ad Soyad</th>
+                                    <th>Açık E-Posta</th>
+                                    <th>Açık Telefon</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in Model.AdminRawStudents)
+                                {
+                                    <tr>
+                                        <td>@s.StudentNo</td>
+                                        <td class="fw-semibold">@s.FullName</td>
+                                        <td class="small">@s.Email</td>
+                                        <td class="small">@s.Phone</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 1 & VIEW 2 -->
+<div class="row g-4 mb-4">
+    <!-- VIEW 2: vw_course_performance -->
+    <div class="col-lg-6">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <span class="badge ocsts-badge-soft-primary mb-1">View 2 + UDF (fn_grade_status)</span>
+                <h5 class="fw-bold mb-3"><code>vw_course_performance</code> — Ders Performansı</h5>
+                <div class="table-responsive">
+                    <table class="table ocsts-table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ders</th>
+                                <th class="text-center">Sınav</th>
+                                <th class="text-center">Ort. Hedef</th>
+                                <th class="text-center">Ort. Not</th>
+                                <th>Durum (UDF)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.CoursePerformances)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">@c.CourseName</div>
+                                        <div class="small text-muted">@c.CourseCode • @c.Credits AKTS</div>
+                                    </td>
+                                    <td class="text-center">@c.GradedExams / @c.TotalExams</td>
+                                    <td class="text-center">@c.AvgTargetScore</td>
+                                    <td class="text-center fw-bold">@(c.AvgActualScore?.ToString("0.0") ?? "—")</td>
+                                    <td>
+                                        <span class="badge @(c.PerformanceLabel.Contains("Hedef Aşıldı") || c.PerformanceLabel.Contains("Ulaşıldı") ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis")">
+                                            @c.PerformanceLabel
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 3: vw_student_study_progress -->
+    <div class="col-lg-6">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-success-subtle text-success-emphasis mb-1">View 3 + UDF (fn_completion_percentage)</span>
+                <h5 class="fw-bold mb-3"><code>vw_student_study_progress</code> — Çalışma İlerlemesi</h5>
+                <div class="table-responsive">
+                    <table class="table ocsts-table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ders</th>
+                                <th class="text-center">Konu</th>
+                                <th class="text-center">Saat</th>
+                                <th>Yüzde (UDF)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.StudyProgresses)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">@p.CourseName</div>
+                                        <div class="small text-muted">@p.StudentName</div>
+                                    </td>
+                                    <td class="text-center">@p.CompletedTopics / @p.TotalTopics</td>
+                                    <td class="text-center">@p.TotalCompletedHours / @p.TotalPlannedHours sa</td>
+                                    <td style="min-width: 130px;">
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span>İlerleme</span>
+                                            <strong>%@p.CompletionPercentage</strong>
+                                        </div>
+                                        <div class="progress ocsts-progress-sm">
+                                            <div class="progress-bar @(p.CompletionPercentage >= 100 ? "bg-success" : "bg-primary")" style="width: @p.CompletionPercentage%"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 1 (vw_upcoming_exams) & VIEW 4 (vw_weekly_study_activity) -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-info-subtle text-info-emphasis mb-1">View 1</span>
+                <h5 class="fw-bold mb-3"><code>vw_upcoming_exams</code> — Birleştirilmiş Sınav Görünümü</h5>
+                <div class="table-responsive">
+                    <table class="table ocsts-table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ders / Tür</th>
+                                <th>Tarih</th>
+                                <th class="text-center">Kalan Gün</th>
+                                <th>Durum (UDF)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in Model.UpcomingExams)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">@e.CourseCode — @e.CourseName</div>
+                                        <div class="small text-muted">@e.ExamType • @e.SemesterName</div>
+                                    </td>
+                                    <td class="small">@e.ExamDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="text-center">
+                                        @if (e.DaysRemaining >= 0)
+                                        {
+                                            <span class="badge bg-info-subtle text-info-emphasis">@e.DaysRemaining gün</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Geçti</span>
+                                        }
+                                    </td>
+                                    <td><span class="badge ocsts-badge-soft-primary">@e.GradeStatus</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-success-subtle text-success-emphasis mb-1">View 4</span>
+                <h5 class="fw-bold mb-3"><code>vw_weekly_study_activity</code> — Çalışma Oturumları</h5>
+                <div class="table-responsive">
+                    <table class="table ocsts-table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ders / Konu</th>
+                                <th>Tarih</th>
+                                <th class="text-center">Süre</th>
+                                <th>Not</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.WeeklyActivities)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">@a.CourseCode — @a.TopicTitle</div>
+                                        <div class="small text-muted">@a.StudentName</div>
+                                    </td>
+                                    <td class="small">@a.SessionDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="text-center"><span class="badge bg-success-subtle text-success-emphasis">+@a.DurationHours sa</span></td>
+                                    <td class="small text-muted">@(string.IsNullOrWhiteSpace(a.Notes) ? "—" : a.Notes)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PERFORMANS İNDEKSLERİ (pg_indexes) & STORED PROCEDURE DENETİM GÜNLÜĞÜ (audit_logs) -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <span class="badge ocsts-badge-soft-primary mb-1">Sorgu Performansı Stratejisi (pg_indexes)</span>
+                <h5 class="fw-bold mb-3">Aktif PostgreSQL İndeksleri (@Model.DatabaseIndexes.Count Adet)</h5>
+                <div class="table-responsive">
+                    <table class="table ocsts-table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tablo</th>
+                                <th>İndeks Adı</th>
+                                <th>Tanım (B-Tree / Composite / Partial / INCLUDE)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var idx in Model.DatabaseIndexes)
+                            {
+                                <tr>
+                                    <td><code>@idx.TableName</code></td>
+                                    <td class="fw-semibold small">@idx.IndexName</td>
+                                    <td class="small text-muted"><code>@idx.IndexDef</code></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-warning-subtle text-warning-emphasis mb-1">Stored Procedure Denetim Günlüğü (audit_logs)</span>
+                <h5 class="fw-bold mb-3">Son Veritabanı İşlemleri</h5>
+
+                @if (!isAdmin)
+                {
+                    <div class="alert alert-secondary border-0 small mb-0">
+                        <i class="bi bi-lock-fill me-1"></i>
+                        <strong>Güvenlik Kısıtı:</strong> <code>ocsts_viewer</code> rolünün <code>audit_logs</code> tablosunu okuma yetkisi yoktur. Denetim kayıtlarını görmek için sağ üstten <strong>Yönetici (<code>ocsts_admin</code>)</strong> moduna geçin.
+                    </div>
+                }
+                else if (Model.RecentAuditLogs.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Henüz denetim kaydı yok.</p>
+                }
+                else
+                {
+                    @foreach (var log in Model.RecentAuditLogs)
+                    {
+                        <div class="ocsts-item-card p-3 rounded-3 mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge ocsts-badge-soft-primary">@log.Operation • @log.TableName</span>
+                                <span class="small text-muted">@log.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                            </div>
+                            <div class="small">@log.Detail</div>
+                            <div class="small text-muted mt-1"><i class="bi bi-person-badge me-1"></i>Rol: <code>@log.PerformedBy</code></div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

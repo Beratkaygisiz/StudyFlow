@@ -1,36 +1,38 @@
 using Microsoft.AspNetCore.Mvc;
-using OCSTS.Controllers;
+using Microsoft.EntityFrameworkCore;
+using OCSTS.Data;
 using OCSTS.Models;
 
 namespace OCSTS.ViewComponents
 {
     /// <summary>
-    /// ============================================================================
     /// [KISIM 2 İSTERİ] - VIEWCOMPONENT TANIMI (AcademicSummaryViewComponent)
-    /// ============================================================================
-    /// ViewComponent Nedir ve Neden Kullanılır?
-    /// - PartialView'dan farklı olarak kendi bağımsız C# iş mantığına (Invoke metodu) sahiptir.
-    /// - Ana sayfanın Controller'ına (HomeController, ExamController vb.) ekstra kod yüklemeden,
-    ///   hem Sınav verilerini (exams.json) hem de Çalışma Planı verilerini (studyplans.json)
-    ///   okuyup istatistiksel özet hesaplar ve kendi görünümünü (Default.cshtml) üretir.
-    ///
-    /// Hangi Sayfalarda Gösterilmektedir? (Farklı Sayfalarda Uygun Senaryo):
-    /// 1. Home/Index.cshtml      -> mode = "full"    (Tüm akademik özet kartları ve genel ilerleme)
-    /// 2. Exam/Index.cshtml      -> mode = "exams"   (Sadece sınav odaklı KPI özet şeridi)
-    /// 3. StudyPlan/Index.cshtml -> mode = "study"   (Sadece çalışma planı ve saat ilerleme özeti)
-    /// 4. Home/About.cshtml      -> mode = "compact" (Hakkında sayfasında canlı sistem durum özeti)
-    /// ============================================================================
+    /// PostgreSQL (ocsts_db) üzerindeki normalize exams, courses ve study_plans tablolarından
+    /// canlı akademik istatistik özetini hesaplar ve 4 farklı sayfada (full/exams/study/compact) gösterir.
     /// </summary>
     public class AcademicSummaryViewComponent : ViewComponent
     {
-        public IViewComponentResult Invoke(string mode = "full")
+        private readonly OcstsDbContext _context;
+
+        public AcademicSummaryViewComponent(OcstsDbContext context)
         {
-            // 1. Kalıcı JSON dosyalarından güncel sınav ve çalışma planı listelerini al
-            var exams = ExamController.GetExams();
-            var plans = StudyPlanController.GetStudyPlans();
+            _context = context;
+        }
+
+        public async Task<IViewComponentResult> InvokeAsync(string mode = "full")
+        {
+            var exams = await _context.Exams
+                .Include(e => e.Course)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var plans = await _context.StudyPlans
+                .Include(p => p.Course)
+                .AsNoTracking()
+                .ToListAsync();
+
             var now = DateTime.Now;
 
-            // 2. Sınav istatistiklerini hesapla
             var upcomingExams = exams
                 .Where(e => e.ExamDate >= now)
                 .OrderBy(e => e.ExamDate)
@@ -43,14 +45,12 @@ namespace OCSTS.ViewComponents
             var pendingScoreExams = exams
                 .Count(e => e.ExamDate < now && !e.ActualScore.HasValue);
 
-            // 3. Çalışma planı ilerleme yüzdesini hesapla
             int totalPlannedHours = plans.Sum(p => p.PlannedHours);
             int totalCompletedHours = plans.Sum(p => p.CompletedHours);
             int completionPercentage = totalPlannedHours > 0
                 ? Math.Min(100, (int)Math.Round((double)totalCompletedHours / totalPlannedHours * 100))
                 : 0;
 
-            // 4. Hesaplanan verileri ViewModel içerisine doldur
             var summaryModel = new AcademicSummaryViewModel
             {
                 Mode = mode,
@@ -62,13 +62,12 @@ namespace OCSTS.ViewComponents
                 NextUpcomingExam = upcomingExams.FirstOrDefault(),
 
                 TotalTopics = plans.Count,
-                CompletedTopics = plans.Count(p => p.IsCompleted),
+                CompletedTopics = plans.Count(p => p.IsCompleted || (p.PlannedHours > 0 && p.CompletedHours >= p.PlannedHours)),
                 TotalPlannedHours = totalPlannedHours,
                 TotalCompletedHours = totalCompletedHours,
                 CompletionPercentage = completionPercentage
             };
 
-            // Views/Shared/Components/AcademicSummary/Default.cshtml dosyasını render eder
             return View(summaryModel);
         }
     }

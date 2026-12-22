@@ -1,0 +1,89 @@
+@model OCSTS.Models.Course
+@{
+    ViewData["Title"] = "Yeni Ders Ekle";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 ocsts-page-header">
+    <div>
+        <span class="badge ocsts-badge-soft-primary mb-2">Modül 03 • HtmlHelpers + PostgreSQL Kısıtları</span>
+        <h2 class="fw-bold mb-1">Yeni Ders Tanımla</h2>
+        <p class="text-muted mb-0">
+            <code>UNIQUE (semester_id, course_code)</code> ve <code>CHECK (credits BETWEEN 1 AND 15)</code> kısıtlarıyla yeni ders ekleyin.
+        </p>
+    </div>
+    <div>
+        <a asp-controller="Course" asp-action="Index" class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i>Ders Listesine Dön
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0">
+            <div class="card-body p-4 p-md-5">
+                @using (Html.BeginForm("Create", "Course", FormMethod.Post, new { autocomplete = "off" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger small py-2" })
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.SemesterId, new { @class = "form-label fw-semibold" })
+                            @Html.DropDownListFor(
+                                m => m.SemesterId,
+                                ViewBag.Semesters as IEnumerable<SelectListItem>,
+                                new { @class = "form-select", required = "required" }
+                            )
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.CourseCode, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.CourseCode, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Örn: BLM305",
+                                required = "required"
+                            })
+                        </div>
+                        <div class="col-12">
+                            @Html.LabelFor(m => m.CourseName, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.CourseName, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Örn: Yazılım Mühendisliği",
+                                required = "required"
+                            })
+                        </div>
+                        <div class="col-md-8">
+                            @Html.LabelFor(m => m.InstructorName, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.InstructorName, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Örn: Dr. Öğr. Üyesi Ayşe Demir"
+                            })
+                        </div>
+                        <div class="col-md-4">
+                            @Html.LabelFor(m => m.Credits, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.Credits, new
+                            {
+                                type = "number",
+                                min = "1",
+                                max = "15",
+                                @class = "form-control",
+                                required = "required"
+                            })
+                        </div>
+                        <div class="col-12 pt-2 d-flex gap-2">
+                            <button type="submit" class="btn btn-ocsts-primary px-4 py-2">
+                                <i class="bi bi-check2-circle me-1"></i>Dersi Kaydet
+                            </button>
+                            <a asp-controller="Course" asp-action="Index" class="btn btn-outline-secondary rounded-3 px-4 py-2">
+                                İptal
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

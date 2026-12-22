@@ -1,48 +1,25 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using OCSTS.Data;
 using OCSTS.Models;
 
 namespace OCSTS.Controllers
 {
     /// <summary>
     /// MODÜL 01 — SINAV YÖNETİMİ KONTROLCÜSÜ (ExamController):
-    /// Öğrencinin sınavlarını listeleme, HtmlHelpers formu ile yeni sınav ekleme,
-    /// mevcut sınav bilgilerini güncelleme, geçmiş sınavlara not girme ve silme işlemlerini yönetir.
+    /// PostgreSQL (ocsts_db) üzerindeki normalize exams, courses ve students tablolarıyla
+    /// sınav CRUD işlemlerini yönetir. Not kaydı işlemini sp_record_exam_score Stored Procedure'ü ile yapar.
     /// </summary>
     public class ExamController : Controller
     {
-        private static readonly string FilePath = Path.Combine(Directory.GetCurrentDirectory(), "exams.json");
+        private readonly OcstsDbContext _context;
 
-        // JSON dosyasından sınav listesini okur (yoksa örnek başlangıç verisi oluşturur)
-        public static List<Exam> GetExams()
+        public ExamController(OcstsDbContext context)
         {
-            if (System.IO.File.Exists(FilePath))
-            {
-                var json = System.IO.File.ReadAllText(FilePath);
-                var list = JsonSerializer.Deserialize<List<Exam>>(json);
-                if (list != null) return list;
-            }
-
-            var defaultExams = new List<Exam>
-            {
-                new Exam { Id = 1, CourseName = "Web Programlama", ExamType = "Vize", ExamDate = DateTime.Now.AddDays(14), TargetScore = 90, ActualScore = null, Description = "MVC Mimarisi, ViewComponent, PartialView ve HtmlHelpers" },
-                new Exam { Id = 2, CourseName = "Veri Tabanı", ExamType = "Quiz", ExamDate = DateTime.Now.AddDays(-8), TargetScore = 80, ActualScore = 88, Description = "SQL Sorguları Değerlendirildi" },
-                new Exam { Id = 3, CourseName = "Algoritmalar", ExamType = "Final", ExamDate = DateTime.Now.AddDays(-2), TargetScore = 85, ActualScore = null, Description = "Graf Yapıları ve Ağaç Gezinme" }
-            };
-
-            SaveExams(defaultExams);
-            return defaultExams;
+            _context = context;
         }
 
-        // Güncel sınav listesini JSON dosyasına kalıcı olarak yazar
-        public static void SaveExams(List<Exam> exams)
-        {
-            var json = JsonSerializer.Serialize(exams, new JsonSerializerOptions { WriteIndented = true });
-            System.IO.File.WriteAllText(FilePath, json);
-        }
-
-        // Html.DropDownListFor için sınav türü seçeneklerini hazırlar
         private static List<SelectListItem> GetExamTypeItems()
         {
             return new List<SelectListItem>
@@ -54,27 +31,70 @@ namespace OCSTS.Controllers
             };
         }
 
-        // 1. View: Index (Sınavların Listelendiği Sayfa)
-        [HttpGet]
-        public IActionResult Index()
-        {
-            var exams = GetExams()
-                .OrderBy(e => e.ExamDate < DateTime.Now)
-                .ThenBy(e => e.ExamDate)
-                .ToList();
-            return View(exams);
-        }
-
-        // 2. View: Create [GET] (HtmlHelpers ile Yeni Sınav Ekleme Formunu Açar)
-        [HttpGet]
-        public IActionResult Create()
+        private async Task PopulateFormDropdownsAsync()
         {
             ViewBag.ExamTypes = GetExamTypeItems();
-            // Sağ panelde _ExamCardPartial ile mevcut sınavları önizlemek için gönderilir
-            ViewBag.ExistingExams = GetExams().OrderBy(e => e.ExamDate).ToList();
+
+            ViewBag.Courses = await _context.Courses
+                .AsNoTracking()
+                .OrderBy(c => c.CourseCode)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = $"{c.CourseCode} — {c.CourseName}"
+                })
+                .ToListAsync();
+
+            ViewBag.Students = await _context.Students
+                .AsNoTracking()
+                .OrderBy(s => s.FullName)
+                .Select(s => new SelectListItem
+                {
+                    Value = s.Id.ToString(),
+                    Text = $"{s.FullName} ({s.Department})"
+                })
+                .ToListAsync();
+
+            ViewBag.ExistingExams = await _context.Exams
+                .Include(e => e.Course)
+                .AsNoTracking()
+                .OrderBy(e => e.ExamDate)
+                .ToListAsync();
+        }
+
+        // 1. View: Index
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            var now = DateTime.Now;
+            var exams = await _context.Exams
+                .Include(e => e.Course)
+                    .ThenInclude(c => c!.Semester)
+                .Include(e => e.Student)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var orderedExams = exams
+                .OrderBy(e => e.ExamDate < now)
+                .ThenBy(e => e.ExamDate)
+                .ToList();
+
+            return View(orderedExams);
+        }
+
+        // 2. View: Create [GET]
+        [HttpGet]
+        public async Task<IActionResult> Create()
+        {
+            await PopulateFormDropdownsAsync();
+
+            var firstCourseId = await _context.Courses.OrderBy(c => c.Id).Select(c => c.Id).FirstOrDefaultAsync();
+            var firstStudentId = await _context.Students.OrderBy(s => s.Id).Select(s => s.Id).FirstOrDefaultAsync();
 
             var defaultModel = new Exam
             {
+                CourseId = firstCourseId,
+                StudentId = firstStudentId,
                 ExamType = "Vize",
                 ExamDate = DateTime.Now.Date.AddDays(7).AddHours(10),
                 TargetScore = 90
@@ -83,112 +103,128 @@ namespace OCSTS.Controllers
             return View(defaultModel);
         }
 
-        // 2. Create [POST] (Formdan HtmlHelpers ile Gönderilen Veriyi Kaydeder ve Diğer Sayfaya Yönlendirir)
+        // 2. Create [POST]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(Exam exam)
+        public async Task<IActionResult> Create(Exam exam)
         {
-            if (string.IsNullOrWhiteSpace(exam.CourseName))
+            if (exam.CourseId <= 0 || exam.StudentId <= 0)
             {
-                ModelState.AddModelError(nameof(Exam.CourseName), "Lütfen ders adını giriniz.");
-                ViewBag.ExamTypes = GetExamTypeItems();
-                ViewBag.ExistingExams = GetExams().OrderBy(e => e.ExamDate).ToList();
+                ModelState.AddModelError("", "Lütfen geçerli bir ders ve öğrenci seçiniz.");
+                await PopulateFormDropdownsAsync();
                 return View(exam);
             }
 
-            var exams = GetExams();
-            exam.Id = exams.Count > 0 ? exams.Max(e => e.Id) + 1 : 1;
+            exam.Id = 0;
             exam.ExamType = string.IsNullOrWhiteSpace(exam.ExamType) ? "Vize" : exam.ExamType;
             exam.TargetScore = Math.Clamp(exam.TargetScore, 0, 100);
+            exam.Description = string.IsNullOrWhiteSpace(exam.Description) ? null : exam.Description.Trim();
 
-            exams.Add(exam);
-            SaveExams(exams);
+            _context.Exams.Add(exam);
+            await _context.SaveChangesAsync();
 
-            // Diğer sayfada (_AlertMessagePartial ile) gösterilecek başarı mesajı
-            TempData["SuccessMessage"] = $"\"{exam.CourseName}\" ({exam.ExamType}) sınavı başarıyla eklendi. Girdiğiniz veriler artık Sınav Listesi ve Ana Sayfada doğrudan görüntülenmektedir.";
+            var courseName = await _context.Courses
+                .Where(c => c.Id == exam.CourseId)
+                .Select(c => c.CourseName)
+                .FirstOrDefaultAsync() ?? "Seçilen Ders";
 
+            TempData["SuccessMessage"] = $"\"{courseName}\" ({exam.ExamType}) sınavı PostgreSQL veritabanına başarıyla eklendi.";
             return RedirectToAction("Index");
         }
 
-        // 3. Sınav Silme İşlemi
+        // 3. Delete
         [HttpGet]
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var exams = GetExams();
-            var examToDelete = exams.FirstOrDefault(e => e.Id == id);
+            var examToDelete = await _context.Exams
+                .Include(e => e.Course)
+                .FirstOrDefaultAsync(e => e.Id == id);
+
             if (examToDelete != null)
             {
-                exams.Remove(examToDelete);
-                SaveExams(exams);
-                TempData["SuccessMessage"] = $"\"{examToDelete.CourseName}\" sınav kaydı listeden silindi.";
+                var name = examToDelete.CourseName;
+                _context.Exams.Remove(examToDelete);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = $"\"{name}\" sınav kaydı veritabanından silindi.";
             }
 
             return RedirectToAction("Index");
         }
 
-        // 4. Tarihi Geçmiş Sınav İçin Not Girme İşlemi
+        // 4. Tarihi Geçmiş Sınav İçin Not Girme (PostgreSQL Stored Procedure: sp_record_exam_score)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult UpdateScore(int id, int actualScore)
+        public async Task<IActionResult> UpdateScore(int id, int actualScore)
         {
-            var exams = GetExams();
-            var exam = exams.FirstOrDefault(e => e.Id == id);
-            if (exam != null)
-            {
-                exam.ActualScore = Math.Clamp(actualScore, 0, 100);
-                SaveExams(exams);
-                TempData["SuccessMessage"] = $"\"{exam.CourseName}\" sınavı için alınan not ({exam.ActualScore}) kaydedildi.";
-            }
+            int clampedScore = Math.Clamp(actualScore, 0, 100);
+            string actor = "ocsts_app";
 
+            // PostgreSQL Stored Procedure doğrudan çağrılır (notu kaydeder + audit_logs tablosuna yazar)
+            await _context.Database.ExecuteSqlInterpolatedAsync(
+                $"CALL sp_record_exam_score({id}, {clampedScore}, {actor})");
+
+            var courseName = await _context.Exams
+                .Include(e => e.Course)
+                .Where(e => e.Id == id)
+                .Select(e => e.Course!.CourseName)
+                .FirstOrDefaultAsync() ?? "Sınav";
+
+            TempData["SuccessMessage"] = $"\"{courseName}\" notu ({clampedScore}) PostgreSQL sp_record_exam_score saklı yordamı ile kaydedildi ve denetim günlüğüne işlendi.";
             return RedirectToAction("Index");
         }
 
-        // 5. View: Edit [GET] (Mevcut Sınavı Güncelleme Formunu Açar)
+        // 5. View: Edit [GET]
         [HttpGet]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var exams = GetExams();
-            var exam = exams.FirstOrDefault(e => e.Id == id);
+            var exam = await _context.Exams
+                .Include(e => e.Course)
+                .Include(e => e.Student)
+                .FirstOrDefaultAsync(e => e.Id == id);
+
             if (exam == null)
             {
                 return RedirectToAction("Index");
             }
 
-            ViewBag.ExamTypes = GetExamTypeItems();
-            ViewBag.ExistingExams = exams.OrderBy(e => e.ExamDate).ToList();
+            await PopulateFormDropdownsAsync();
             return View(exam);
         }
 
-        // 5. Edit [POST] (Güncellenen Sınav Bilgilerini Kalıcı Olarak Kaydeder)
+        // 5. Edit [POST]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Exam exam)
+        public async Task<IActionResult> Edit(Exam exam)
         {
-            var exams = GetExams();
-            var existingExam = exams.FirstOrDefault(e => e.Id == exam.Id);
+            var existingExam = await _context.Exams.FindAsync(exam.Id);
             if (existingExam == null)
             {
                 return RedirectToAction("Index");
             }
 
-            if (string.IsNullOrWhiteSpace(exam.CourseName))
+            if (exam.CourseId <= 0 || exam.StudentId <= 0)
             {
-                ModelState.AddModelError(nameof(Exam.CourseName), "Lütfen ders adını giriniz.");
-                ViewBag.ExamTypes = GetExamTypeItems();
-                ViewBag.ExistingExams = exams.OrderBy(e => e.ExamDate).ToList();
+                ModelState.AddModelError("", "Lütfen geçerli bir ders ve öğrenci seçiniz.");
+                await PopulateFormDropdownsAsync();
                 return View(exam);
             }
 
-            existingExam.CourseName = exam.CourseName.Trim();
+            existingExam.StudentId = exam.StudentId;
+            existingExam.CourseId = exam.CourseId;
             existingExam.ExamType = string.IsNullOrWhiteSpace(exam.ExamType) ? "Vize" : exam.ExamType;
             existingExam.ExamDate = exam.ExamDate;
             existingExam.TargetScore = Math.Clamp(exam.TargetScore, 0, 100);
             existingExam.ActualScore = exam.ActualScore.HasValue ? Math.Clamp(exam.ActualScore.Value, 0, 100) : null;
             existingExam.Description = string.IsNullOrWhiteSpace(exam.Description) ? null : exam.Description.Trim();
 
-            SaveExams(exams);
+            await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"\"{existingExam.CourseName}\" ({existingExam.ExamType}) sınav bilgileri başarıyla güncellendi.";
+            var courseName = await _context.Courses
+                .Where(c => c.Id == existingExam.CourseId)
+                .Select(c => c.CourseName)
+                .FirstOrDefaultAsync() ?? "Sınav";
+
+            TempData["SuccessMessage"] = $"\"{courseName}\" ({existingExam.ExamType}) sınav bilgileri başarıyla güncellendi.";
             return RedirectToAction("Index");
         }
     }

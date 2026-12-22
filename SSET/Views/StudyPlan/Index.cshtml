@@ -6,29 +6,23 @@
 <!-- SAYFA ÜST BAŞLIĞI -->
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 ocsts-page-header">
     <div>
-        <span class="badge bg-success-subtle text-success-emphasis mb-2">Modül 02 • Çalışma Planı</span>
+        <span class="badge bg-success-subtle text-success-emphasis mb-2">Modül 02 • StudyPlans & StudySessions (Stored Procedure)</span>
         <h2 class="fw-bold mb-1">Ders Çalışma Planı ve İlerleme</h2>
         <p class="text-muted mb-0">
-            Yeni Konu Ekle sayfasından girdiğiniz çalışma hedefleri burada listelenir. Çalışılan süreyi güncellediğinizde hedefe ulaşan konular otomatik <strong>Tamamlandı</strong> olur.
+            Çalışılan saati doğrudan güncelleyebilir veya <strong>+ Oturum (SP)</strong> ile <code>sp_log_study_session</code> saklı yordamını çalıştırarak oturum ve denetim kaydı ekleyebilirsiniz.
         </p>
     </div>
-    <div class="flex-shrink-0">
+    <div class="flex-shrink-0 d-flex gap-2">
+        <a asp-controller="Analytics" asp-action="Index" class="btn btn-outline-primary rounded-3 px-3 py-2">
+            <i class="bi bi-bar-chart-line me-1"></i>Raporlar
+        </a>
         <a asp-controller="StudyPlan" asp-action="Create" class="btn btn-success rounded-3 fw-semibold px-4 py-2 shadow-sm">
             <i class="bi bi-journal-plus me-1"></i>Yeni Konu Ekle
         </a>
     </div>
 </div>
 
-@* ============================================================================
-   [KISIM 2 İSTERİ] - PARTIALVIEW ÇAĞRISI (_AlertMessagePartial)
-   ============================================================================ *@
 @await Html.PartialAsync("_AlertMessagePartial")
-
-@* ============================================================================
-   [KISIM 2 İSTERİ] - VIEWCOMPONENT ÇAĞRISI (Senaryo 3: Çalışma İlerleme Özeti)
-   AcademicSummaryViewComponent burada "study" modunda çağrılarak toplam konu,
-   harcanan saat ve genel ilerleme çubuğunu üretir.
-   ============================================================================ *@
 @await Component.InvokeAsync("AcademicSummary", new { mode = "study" })
 
 <!-- DİNAMİK ÇALIŞMA PLANI TABLOSU -->
@@ -60,9 +54,10 @@
                     <tbody>
                         @foreach (var plan in Model)
                         {
+                            bool isCompleted = plan.IsCompleted || (plan.PlannedHours > 0 && plan.CompletedHours >= plan.PlannedHours);
                             int percent = plan.PlannedHours > 0
                                 ? Math.Min(100, (int)Math.Round((double)plan.CompletedHours / plan.PlannedHours * 100))
-                                : (plan.IsCompleted ? 100 : 0);
+                                : (isCompleted ? 100 : 0);
 
                             string priorityClass = plan.Priority switch
                             {
@@ -74,18 +69,25 @@
                             <tr>
                                 <td>
                                     <div class="fw-bold">@plan.CourseName</div>
-                                    <span class="badge @priorityClass mt-1">@(string.IsNullOrWhiteSpace(plan.Priority) ? "Orta" : plan.Priority) Öncelik</span>
+                                    <div class="d-flex align-items-center gap-1 mt-1 flex-wrap">
+                                        @if (!string.IsNullOrWhiteSpace(plan.CourseCode))
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">@plan.CourseCode</span>
+                                        }
+                                        <span class="badge @priorityClass">@(string.IsNullOrWhiteSpace(plan.Priority) ? "Orta" : plan.Priority) Öncelik</span>
+                                    </div>
                                 </td>
                                 <td>
-                                    <span class="fw-medium">@plan.TopicTitle</span>
+                                    <div class="fw-medium">@plan.TopicTitle</div>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-person me-1"></i>@(plan.Student?.FullName ?? "Öğrenci") •
+                                        <i class="bi bi-clock-history ms-1 me-1"></i>@plan.StudySessions.Count oturum
+                                    </div>
                                 </td>
                                 <td class="text-center">
                                     <span class="badge ocsts-badge-soft-primary px-3 py-2">@plan.PlannedHours saat</span>
                                 </td>
                                 <td>
-                                    @* ================================================================
-                                       [KISIM 2 İSTERİ] - HTMLHELPERS İLE SATIR İÇİ SÜRE GÜNCELLEME FORMU
-                                       ================================================================ *@
                                     @using (Html.BeginForm("UpdateHours", "StudyPlan", FormMethod.Post, new { @class = "d-inline-flex align-items-center gap-2" }))
                                     {
                                         @Html.AntiForgeryToken()
@@ -104,9 +106,9 @@
                                         </button>
                                     }
                                 </td>
-                                <td style="min-width: 190px;">
+                                <td style="min-width: 185px;">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        @if (plan.IsCompleted)
+                                        @if (isCompleted)
                                         {
                                             <span class="badge bg-success-subtle text-success-emphasis">
                                                 <i class="bi bi-check-circle-fill me-1"></i>Tamamlandı
@@ -122,11 +124,16 @@
                                         <span class="small text-muted fw-semibold">%@percent</span>
                                     </div>
                                     <div class="progress ocsts-progress-sm" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
-                                        <div class="progress-bar @(plan.IsCompleted ? "bg-success" : "bg-primary")" style="width: @percent%"></div>
+                                        <div class="progress-bar @(isCompleted ? "bg-success" : "bg-primary")" style="width: @percent%"></div>
                                     </div>
                                 </td>
                                 <td class="text-end text-nowrap">
                                     <div class="d-inline-flex align-items-center gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-success rounded-3"
+                                                data-bs-toggle="modal" data-bs-target="#sessionModal-@plan.Id"
+                                                title="Stored Procedure ile Çalışma Oturumu Ekle">
+                                            <i class="bi bi-plus-circle me-1"></i>Oturum
+                                        </button>
                                         <a asp-controller="StudyPlan" asp-action="Edit" asp-route-id="@plan.Id"
                                            class="btn btn-sm btn-outline-primary rounded-3"
                                            title="Konuyu Güncelle">
@@ -148,3 +155,58 @@
         }
     </div>
 </div>
+
+@* STORED PROCEDURE (sp_log_study_session) TETİKLEYEN ÇALIŞMA OTURUMU MODALLARI *@
+@foreach (var plan in Model)
+{
+    <div class="modal fade" id="sessionModal-@plan.Id" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 shadow">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <div>
+                        <span class="badge bg-success-subtle text-success-emphasis mb-1">sp_log_study_session (Stored Procedure)</span>
+                        <h5 class="modal-title fw-bold">@plan.TopicTitle — Oturum Ekle</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+
+                @using (Html.BeginForm("LogSession", "StudyPlan", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.Hidden("studyPlanId", plan.Id)
+
+                    <div class="modal-body py-3">
+                        <p class="small text-muted mb-3">
+                            Bu işlem PostgreSQL <code>sp_log_study_session</code> saklı yordamını çağırarak <code>study_sessions</code> tablosuna kayıt ekler, <code>study_plans</code> saatini artırır ve <code>audit_logs</code> günlüğüne yazar.
+                        </p>
+                        <div class="mb-3">
+                            @Html.Label("duration_" + plan.Id, "Oturum Süresi (1 - 24 Saat)", new { @class = "form-label fw-semibold" })
+                            @Html.TextBox("durationHours", 2, new
+                            {
+                                id = "duration_" + plan.Id,
+                                type = "number",
+                                min = "1",
+                                max = "24",
+                                @class = "form-control",
+                                required = "required"
+                            })
+                        </div>
+                        <div class="mb-2">
+                            @Html.Label("notes_" + plan.Id, "Oturum Notu (Opsiyonel)", new { @class = "form-label fw-semibold" })
+                            @Html.TextArea("notes", "", 2, 30, new
+                            {
+                                id = "notes_" + plan.Id,
+                                @class = "form-control",
+                                placeholder = "Örn: Örnek SQL soruları ve indeksleme pratiği çözüldü"
+                            })
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="btn btn-success rounded-3 px-4">Oturumu Kaydet (SP)</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
