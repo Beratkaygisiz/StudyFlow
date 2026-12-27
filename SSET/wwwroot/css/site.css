@@ -4,33 +4,37 @@
    ========================================================================== */
 
 :root {
-    --ocsts-bg: #f4f7fb;
+    --ocsts-bg: #f3f6fb;
     --ocsts-surface: #ffffff;
     --ocsts-surface-alt: #f8fafc;
     --ocsts-border: #e2e8f0;
     --ocsts-text: #0f172a;
     --ocsts-text-muted: #64748b;
-    --ocsts-primary: #4f46e5;
-    --ocsts-primary-hover: #4338ca;
-    --ocsts-primary-soft: rgba(79, 70, 229, 0.10);
-    --ocsts-hero-gradient: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
-    --ocsts-nav-bg: rgba(255, 255, 255, 0.88);
+    --ocsts-primary: #2563eb;
+    --ocsts-primary-hover: #1d4ed8;
+    --ocsts-primary-soft: rgba(37, 99, 235, 0.10);
+    --ocsts-primary-border: rgba(37, 99, 235, 0.28);
+    --ocsts-row-hover: rgba(37, 99, 235, 0.045);
+    --ocsts-hero-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #2563eb 100%);
+    --ocsts-nav-bg: rgba(255, 255, 255, 0.90);
     --ocsts-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
-    --ocsts-shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.09);
+    --ocsts-shadow-hover: 0 12px 28px rgba(37, 99, 235, 0.12);
 }
 
 [data-bs-theme="dark"] {
     --ocsts-bg: #0b1120;
-    --ocsts-surface: #131c31;
-    --ocsts-surface-alt: #19253f;
-    --ocsts-border: #263554;
+    --ocsts-surface: #121c30;
+    --ocsts-surface-alt: #18253e;
+    --ocsts-border: #253654;
     --ocsts-text: #f1f5f9;
     --ocsts-text-muted: #94a3b8;
-    --ocsts-primary: #6366f1;
-    --ocsts-primary-hover: #818cf8;
-    --ocsts-primary-soft: rgba(99, 102, 241, 0.18);
-    --ocsts-hero-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
-    --ocsts-nav-bg: rgba(19, 28, 49, 0.90);
+    --ocsts-primary: #3b82f6;
+    --ocsts-primary-hover: #60a5fa;
+    --ocsts-primary-soft: rgba(59, 130, 246, 0.18);
+    --ocsts-primary-border: rgba(96, 165, 250, 0.35);
+    --ocsts-row-hover: rgba(59, 130, 246, 0.08);
+    --ocsts-hero-gradient: linear-gradient(135deg, #090f1f 0%, #172554 55%, #1d4ed8 100%);
+    --ocsts-nav-bg: rgba(18, 28, 48, 0.90);
     --ocsts-shadow: 0 6px 24px rgba(0, 0, 0, 0.30);
     --ocsts-shadow-hover: 0 14px 32px rgba(0, 0, 0, 0.45);
 }
@@ -69,13 +73,19 @@ main {
     width: 38px;
     height: 38px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #4f46e5, #06b6d4);
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
     color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 1.15rem;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.30);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.navbar-brand:hover .ocsts-brand-logo {
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.40);
 }
 
 .ocsts-nav-link {
@@ -84,12 +94,13 @@ main {
     font-size: 0.94rem;
     padding: 0.5rem 0.9rem !important;
     border-radius: 0.65rem;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, transform 0.18s ease;
 }
 
 .ocsts-nav-link:hover {
-    color: var(--ocsts-text) !important;
-    background-color: var(--ocsts-surface-alt);
+    color: var(--ocsts-primary) !important;
+    background-color: var(--ocsts-primary-soft);
+    transform: translateY(-1px);
 }
 
 .ocsts-nav-link.active {
@@ -108,13 +119,15 @@ main {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .theme-toggle-btn:hover {
     border-color: var(--ocsts-primary);
+    background-color: var(--ocsts-primary-soft);
     color: var(--ocsts-primary);
-    transform: translateY(-1px);
+    transform: translateY(-1px) rotate(8deg);
+    box-shadow: 0 4px 12px var(--ocsts-primary-soft);
 }
 
 /* Birincil Butonlar */
@@ -124,7 +137,7 @@ main {
     color: #ffffff;
     font-weight: 600;
     border-radius: 0.65rem;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
 }
 
 .btn-ocsts-primary:hover {
@@ -132,6 +145,11 @@ main {
     border-color: var(--ocsts-primary-hover);
     color: #ffffff;
     transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+}
+
+.btn-ocsts-primary:active {
+    transform: translateY(0);
 }
 
 /* Hero Alanı */
@@ -141,7 +159,7 @@ main {
     border-radius: 1.25rem;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 14px 34px rgba(30, 27, 75, 0.22);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
 }
 
 .ocsts-hero::after {
@@ -152,7 +170,7 @@ main {
     width: 240px;
     height: 240px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.35) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(14, 165, 233, 0.34) 0%, transparent 70%);
     pointer-events: none;
 }
 
@@ -181,7 +199,8 @@ main {
 }
 
 .ocsts-stat-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
+    border-color: var(--ocsts-primary-border) !important;
     box-shadow: var(--ocsts-shadow-hover);
 }
 
@@ -189,12 +208,14 @@ main {
 .ocsts-item-card {
     background-color: var(--ocsts-surface-alt);
     border: 1px solid var(--ocsts-border);
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ocsts-item-card:hover {
-    border-color: var(--ocsts-primary);
-    transform: translateX(3px);
+    border-color: var(--ocsts-primary-border);
+    background-color: var(--ocsts-surface);
+    box-shadow: var(--ocsts-shadow);
+    transform: translateY(-2px);
 }
 
 /* İkon Kutuları */
@@ -217,6 +238,13 @@ main {
     padding: 0.6rem 1rem;
     text-align: center;
     min-width: 115px;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ocsts-mini-stat:hover {
+    border-color: var(--ocsts-primary-border);
+    transform: translateY(-2px);
+    box-shadow: var(--ocsts-shadow);
 }
 
 .ocsts-mini-stat-value {
@@ -235,6 +263,7 @@ main {
 .ocsts-badge-soft-primary {
     background-color: var(--ocsts-primary-soft);
     color: var(--ocsts-primary);
+    border: 1px solid var(--ocsts-primary-border);
     font-weight: 600;
 }
 
@@ -271,12 +300,16 @@ main {
     border-bottom: 1px solid var(--ocsts-border);
 }
 
+.ocsts-table tbody tr {
+    transition: background-color 0.18s ease;
+}
+
 .ocsts-table tbody tr:last-child td {
     border-bottom: none;
 }
 
 .ocsts-table tbody tr:hover {
-    background-color: var(--ocsts-surface-alt);
+    background-color: var(--ocsts-row-hover);
 }
 
 /* Form Elemanları (HtmlHelpers ile üretilen input/select/textarea) */
